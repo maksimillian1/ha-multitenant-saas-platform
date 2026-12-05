@@ -31,12 +31,47 @@ Any step that fails fails the run. Go tests that are skipped fail it too.
 | A role can do what it needs, and is refused what it must not do, for S3, KMS and Secrets Manager | IAM as a security boundary: the emulator evaluates policies only in part |
 | | Pods in kind: they can't reach the emulator over TLS |
 
-Emulator fidelity per service is published with each release (`scores.json.gz` on the [releases page](https://github.com/aws/aws-emulator/releases)). The evaluation behind this tool: `prototype/aws-emulator/README.md`.
+Emulator fidelity per service is published with each release (`scores.json.gz` on the [releases page](https://github.com/aws/aws-emulator/releases)).
+
+### Which refusals the emulator enforces
+
+Checked on 2026-12-05 with an assumed role whose inline policy allows only `s3:GetObject` on one bucket and `GetSecretValue` on `app/*`:
+
+| Call as the assumed role | AWS | Emulator |
+| --- | --- | --- |
+| S3 GET on the allowed bucket | allowed | allowed |
+| S3 PUT on the allowed bucket, S3 GET on another bucket | denied | denied |
+| Secret `app/db` | allowed | allowed |
+| Secret `other/db` | denied | denied |
+| KMS `CreateKey` | denied | denied |
+| SQS `CreateQueue` | denied | **allowed** |
+
+An explicit `Deny` in a bucket policy is enforced too.
+
+### Services we will need
+
+| Service | Where | In the emulator | Stays on real AWS |
+| --- | --- | --- | --- |
+| S3 | Barman backups and WAL (ADR-0001); cold tier (ADR-0006) | Bucket config, Object Lock COMPLIANCE, the Go code of the cold-tier exporter | Restore time, throughput |
+| KMS | Bucket encryption, maybe per-tenant keys | Keys, aliases, encryption context | Key policies with real IAM |
+| Secrets Manager | Secrets outside GitOps (External Secrets) | Our code that reads or rotates secrets | External Secrets Operator in EKS |
+| IAM / STS | Terraform roles, pod identity | Policy syntax, trust wiring, the refusals above | Least privilege as a security check |
+| Budgets | Cost alert (QS-14) | That the budget and alert exist | The cost itself |
+| VPC / EC2 | VPC, node pools | `validate` and `plan` only: many calls are stubs | Everything else |
+| EKS, Karpenter, Spot, NLB | Cluster, QS-05, ingress | Nothing: no data plane, Spot starts on-demand instances | Everything |
+
+Not needed: Cognito (Zitadel), MSK (Strimzi), RDS (CNPG).
+
+### Other limits
+
+* The AWS CLI sends `True` for booleans such as `--object-lock-enabled-for-bucket`, and the emulator refuses it; the Go SDK works. boto3 (Barman) is not checked.
+* State is in memory and lost on restart; each run creates what it needs.
+* Use `127.0.0.1`, not `localhost`, with the Go SDK: with `localhost` it switches to virtual-host S3 addressing, which the emulator refuses.
 
 ## Rules for tests
 
 * **A "denied" test has a canary.** Before it checks that a role is refused, it shows that the emulator lets a role with the permission do the same call. Without that, a refusal can come from the emulator, not from our policy. SQS does not enforce IAM in the emulator at all.
-* **The emulator is the only target.** The provider in `terraform/emulator` has `allowed_account_ids = ["000000000000"]`. Go tests stop if the caller's account is not `000000000000`. `run.sh` unsets the AWS credential variables, and Terraform runs in a container with an empty `HOME`. A first prototype once ran against a real account because its environment did not load.
+* **The emulator is the only target.** The provider in `terraform/emulator` has `allowed_account_ids = ["000000000000"]`. Go tests stop if the caller's account is not `000000000000`. `run.sh` unsets the AWS credential variables, and Terraform runs in a container with an empty `HOME`. A first prototype once ran against a real account: it loaded the emulator environment with `source <(...)`, which does nothing in macOS bash 3.2, so the real credentials were used.
 * **New module:** add `modules/<name>/tests/*.tftest.hcl` with mocks, add it to `terraform/emulator/main.tf`, and add Go tests for what the code using it needs.
 
 ## Why the setup looks like this
