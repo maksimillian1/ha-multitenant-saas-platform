@@ -16,7 +16,7 @@ func (s *Service) Handler(w http.ResponseWriter, r *http.Request) {
 
 func (s *Service) ReadyHandler(w http.ResponseWriter, r *http.Request) {
 	if s.ready != nil && !s.ready() {
-		http.Error(w, "no signing keys", http.StatusServiceUnavailable)
+		http.Error(w, "no signing keys or no route table yet", http.StatusServiceUnavailable)
 		return
 	}
 	w.WriteHeader(http.StatusOK)

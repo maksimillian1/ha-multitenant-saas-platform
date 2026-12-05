@@ -1,5 +1,5 @@
 # API Gateway (apps/gateway, ADR-0004): validates the Zitadel JWT, sets
-# x-tenant-id from the Organization ID claim and routes by path prefix.
+# x-tenant-id and x-user-id from it and routes by host and path prefix.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -15,6 +15,7 @@ spec:
       labels:
         app.kubernetes.io/name: api-gateway
     spec:
+      serviceAccountName: api-gateway
       containers:
         - name: api-gateway
           # Built and loaded into kind by prototype/create-cluster.sh.
@@ -43,8 +44,6 @@ spec:
             - name: ZITADEL_ADMIN_ORG_ID
               valueFrom:
                 configMapKeyRef: {name: api-gateway-audience, key: zitadel_admin_org}
-            - name: ROUTES
-              value: /items=http://exampleapp.exampleapp.svc:8080
             # Suspended tenants are read from the topic tenant-states.
             - name: KAFKA_BROKERS
               value: usage-kafka-kafka-bootstrap.kafka.svc:9093
