@@ -19,6 +19,8 @@ Needs Docker and Go. About 2 minutes. `INFRA_TEST_PORT` changes the emulator por
 
 Any step that fails fails the run. Go tests that are skipped fail it too.
 
+`run.sh <dir>` copies `<dir>` over a copy of this folder before the run. `tools/guardrailtest` uses it to show that the job fails on a failed apply, drift, a failed destroy, a skipped test and a writer role that can delete (fixtures in `tools/guardrailtest/testdata/infra-test`).
+
 ## What it covers, and what it does not
 
 | Covered | Not covered: real AWS only |

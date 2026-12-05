@@ -2,6 +2,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
+OVERLAY="${1:-}"
 PORT="${INFRA_TEST_PORT:-9297}"
 NAME="infra-test-emulator-$PORT"
 EMULATOR_DIR="$HOME/.aws/emulator/$PORT"
@@ -19,7 +20,7 @@ unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_
 WORK="$(mktemp -d)"
 cleanup() {
   docker rm -f "$NAME" >/dev/null 2>&1 || true
-  docker run --rm --entrypoint rm -v "$WORK:/work" "$TERRAFORM_IMAGE" -rf /work/terraform
+  docker run --rm --entrypoint rm -v "$WORK:/work" "$TERRAFORM_IMAGE" -rf /work/src
   rm -rf "$WORK"
 }
 trap cleanup EXIT
@@ -42,10 +43,13 @@ for _ in $(seq 1 60); do
 done
 curl -sf --cacert "$EMULATOR_DIR/ca.pem" "https://127.0.0.1:$PORT/__admin/health" >/dev/null
 
-cp -R "$HERE/terraform" "$WORK/terraform"
+mkdir "$WORK/src"
+cp -R "$HERE/." "$WORK/src"
+[ -n "$OVERLAY" ] && cp -R "$OVERLAY/." "$WORK/src"
+SRC="$WORK/src"
 tf() {
   docker run --rm --network "container:$NAME" --entrypoint sh \
-    -v "$EMULATOR_DIR:$EMULATOR_DIR:ro" -v "$WORK/terraform:/tf" \
+    -v "$EMULATOR_DIR:$EMULATOR_DIR:ro" -v "$SRC/terraform:/tf" \
     -e HOME=/tmp/home -e TF_IN_AUTOMATION=1 -e TF_INPUT=0 -e TF_CLI_ARGS=-no-color \
     -w "/tf/$1" "$TERRAFORM_IMAGE" -c "
       mkdir -p \$HOME
@@ -73,7 +77,7 @@ tf emulator "terraform output -json" > "$WORK/outputs.json"
   export AWS_EC2_METADATA_DISABLED=true AWS_DISABLE_HOST_PREFIX_INJECTION=true
   export AWS_REGION=eu-central-1
   export INFRA_TEST_OUTPUTS="$WORK/outputs.json"
-  go -C "$HERE" test -count=1 -v ./... | tee "$WORK/go-test.log"
+  go -C "$SRC" test -count=1 -v ./... | tee "$WORK/go-test.log"
 )
 if grep -q -- '--- SKIP' "$WORK/go-test.log"; then
   echo "go tests were skipped" >&2

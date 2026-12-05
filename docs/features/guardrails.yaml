@@ -11,8 +11,10 @@ code:
   - .github/workflows/security.yml
   - .semgrep/**
   - .trivyignore.yaml
+  - tools/infra-test/**
+  - .github/workflows/infra-test.yml
 links:
-  issues: [HAMSP-40, HAMSP-46]
+  issues: [HAMSP-40, HAMSP-46, HAMSP-124]
 requirements: [C-03, C-06]
 
 acceptance:
@@ -76,6 +78,23 @@ acceptance:
     text: A Semgrep rule fails CI on a Go slog or log call whose key or argument is named token, secret, password or authorization, or that logs the Authorization header value; the rule has at least one positive and one negative test case, and the test cases run in CI.
     level: unit
     planned: .semgrep/log-secrets.go:logSecretsCases
+
+  AC-16:
+    text: CI runs tools/infra-test on PRs that change tools/infra-test or terraform; the job fails if terraform apply to AWS Emulator fails, if a second plan shows changes, or if destroy fails.
+    level: integration
+    planned: tools/guardrailtest/infra_test.go:TestInfraTestTerraformFailures
+  AC-17:
+    text: 'The job cannot reach a real AWS account: every emulator provider has allowed_account_ids = ["000000000000"], the Go tests stop on any other account, run.sh unsets AWS credential variables.'
+    level: unit
+    planned: tools/guardrailtest/infra_test.go:TestInfraTestEmulatorOnly
+  AC-18:
+    text: A skipped Go infra test fails the job.
+    level: integration
+    planned: tools/guardrailtest/infra_test.go:TestInfraTestSkippedTest
+  AC-19:
+    text: A role given a permission its module must not grant (the writer role with s3:DeleteObject) fails the job; every "denied" test has a canary.
+    level: integration
+    planned: tools/guardrailtest/infra_test.go:TestInfraTestOverPermissiveRole
 
 checklist:
   T-01:

@@ -9,12 +9,16 @@ on:
       - "tools/infra-test/**"
       - "terraform/**"
       - ".github/workflows/infra-test.yml"
+      - "tools/guardrailtest/infra_test.go"
+      - "tools/guardrailtest/testdata/infra-test/**"
   push:
     branches: [master]
     paths:
       - "tools/infra-test/**"
       - "terraform/**"
       - ".github/workflows/infra-test.yml"
+      - "tools/guardrailtest/infra_test.go"
+      - "tools/guardrailtest/testdata/infra-test/**"
 
 permissions:
   contents: read
@@ -35,3 +39,5 @@ jobs:
           args: --config=${{ github.workspace }}/.golangci.yml
       - name: Emulator, terraform test, apply, plan, Go tests, destroy
         run: tools/infra-test/run.sh
+      - name: The job refuses failed Terraform, skipped tests and over-permissive roles
+        run: go -C tools/guardrailtest test -count=1 -timeout 20m -run '^TestInfraTest' .
