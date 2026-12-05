@@ -1,8 +1,5 @@
 name: infra-test
 
-# Terraform and AWS integration tests against AWS Emulator, with no AWS
-# account. See tools/infra-test/README.md.
-
 on:
   pull_request:
     paths:

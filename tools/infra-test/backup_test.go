@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -34,7 +35,12 @@ func loadOutputs(t *testing.T) outputs {
 	if path == "" {
 		t.Skip("INFRA_TEST_OUTPUTS is not set; run tools/infra-test/run.sh")
 	}
-	raw, err := os.ReadFile(path) //nolint:gosec // G304: path from the test runner
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	raw, err := root.ReadFile(filepath.Base(path))
 	if err != nil {
 		t.Fatal(err)
 	}
