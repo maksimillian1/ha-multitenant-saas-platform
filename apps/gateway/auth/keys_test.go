@@ -101,7 +101,7 @@ func TestStartLoadsKeysOrStaysUnready(t *testing.T) {
 				t.Errorf("readiness %d, want %d", got, wantStatus)
 			}
 			v := NewVerifier(issuer, audience, zitadelAdminOrg, keys)
-			_, err = v.Tenant(ctx, sign(t, key, claims(nil)))
+			_, err = v.Identify(ctx, sign(t, key, claims(nil)))
 			if tc.wantReady != (err == nil) {
 				t.Errorf("token signed with k1: err %v, want accepted %v", err, tc.wantReady)
 			}
@@ -120,16 +120,16 @@ func TestZitadelAnswerReplacesCachedKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	v := NewVerifier(issuer, audience, zitadelAdminOrg, keys)
-	if _, err := v.Tenant(ctx, sign(t, planted, claims(nil))); err != nil {
+	if _, err := v.Identify(ctx, sign(t, planted, claims(nil))); err != nil {
 		t.Fatalf("during the outage the cached key is refused: %v", err)
 	}
 
 	z.down.Store(false)
 	keys.lastAttempt = time.Time{}
-	if _, err := v.Tenant(ctx, sign(t, current, claims(nil))); err != nil {
+	if _, err := v.Identify(ctx, sign(t, current, claims(nil))); err != nil {
 		t.Fatalf("a token with Zitadel's new key is refused: %v", err)
 	}
-	if _, err := v.Tenant(ctx, sign(t, planted, claims(nil))); err == nil {
+	if _, err := v.Identify(ctx, sign(t, planted, claims(nil))); err == nil {
 		t.Error("a key only the cache had is still accepted after Zitadel answered")
 	}
 }
@@ -149,7 +149,7 @@ func TestUnknownKeyIDsDoNotFloodZitadel(t *testing.T) {
 	}
 	v := NewVerifier(issuer, audience, zitadelAdminOrg, keys)
 	for range 20 {
-		_, _ = v.Tenant(ctx, sign(t, newKey(t, "made-up"), claims(nil)))
+		_, _ = v.Identify(ctx, sign(t, newKey(t, "made-up"), claims(nil)))
 	}
 	if n := calls.Load(); n > 2 {
 		t.Errorf("Zitadel was asked %d times for 20 tokens with unknown key IDs", n)

@@ -8,7 +8,16 @@ import (
 )
 
 // docs/contracts/gateway-headers.md
-const TenantHeader = "x-tenant-id"
+const (
+	TenantHeader     = "x-tenant-id"
+	UserHeader       = "x-user-id"
+	UserHeaderPrefix = "x-user-"
+)
+
+type Identity struct {
+	Tenant string
+	User   string
+}
 
 type UsageEvent struct {
 	ID         string         `json:"event_id"`
@@ -30,7 +39,7 @@ func APICallEvent(tenant string, start time.Time, method, path string, status in
 }
 
 type Authenticator interface {
-	Tenant(ctx context.Context, token string) (string, error)
+	Identify(ctx context.Context, token string) (Identity, error)
 }
 
 // Report must not block.

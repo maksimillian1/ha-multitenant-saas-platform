@@ -16,6 +16,8 @@ import (
 
 	"github.com/zitadel/oidc/v3/pkg/oidc"
 	"github.com/zitadel/oidc/v3/pkg/op"
+
+	"github.com/maksimillian1/ha-multitenant-saas-platform/apps/gateway/core"
 )
 
 // Zitadel Organization ID of the token's user.
@@ -24,11 +26,12 @@ const TenantClaim = "urn:zitadel:iam:user:resourceowner:id"
 var (
 	ErrNoToken       = errors.New("missing bearer token")
 	ErrNoTenant      = errors.New("token has no valid tenant claim")
+	ErrNoUser        = errors.New("token has no valid subject")
 	ErrWrongAudience = errors.New("token is not issued for the platform API")
 	ErrNotTenant     = errors.New("token belongs to the Zitadel admin organization, not to a tenant")
 	ErrTenantBlocked = errors.New("tenant is suspended or deleted")
 
-	tenantRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+	idRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 )
 
 type Verifier struct {
@@ -44,26 +47,29 @@ func NewVerifier(issuer, audience, zitadelAdminOrg string, keys oidc.KeySet) *Ve
 	return &Verifier{verifier: op.NewAccessTokenVerifier(issuer, keys), audience: audience, zitadelAdminOrg: zitadelAdminOrg}
 }
 
-func (v *Verifier) Tenant(ctx context.Context, token string) (string, error) {
+func (v *Verifier) Identify(ctx context.Context, token string) (core.Identity, error) {
 	claims, err := op.VerifyAccessToken[*oidc.AccessTokenClaims](ctx, token, v.verifier)
 	if err != nil {
-		return "", fmt.Errorf("invalid token: %w", err)
+		return core.Identity{}, fmt.Errorf("invalid token: %w", err)
 	}
 	// VerifyAccessToken does not check aud.
 	if !slices.Contains(claims.Audience, v.audience) {
-		return "", ErrWrongAudience
+		return core.Identity{}, ErrWrongAudience
 	}
 	tenant, _ := claims.Claims[TenantClaim].(string)
-	if !tenantRe.MatchString(tenant) {
-		return "", ErrNoTenant
+	if !idRe.MatchString(tenant) {
+		return core.Identity{}, ErrNoTenant
+	}
+	if !idRe.MatchString(claims.Subject) {
+		return core.Identity{}, ErrNoUser
 	}
 	if tenant == v.zitadelAdminOrg {
-		return "", ErrNotTenant
+		return core.Identity{}, ErrNotTenant
 	}
 	if v.Blocked != nil && v.Blocked(tenant) {
-		return "", ErrTenantBlocked
+		return core.Identity{}, ErrTenantBlocked
 	}
-	return tenant, nil
+	return core.Identity{Tenant: tenant, User: claims.Subject}, nil
 }
 
 func BearerToken(r *http.Request) (string, error) {
