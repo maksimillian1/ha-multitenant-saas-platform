@@ -19,6 +19,7 @@ unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_
 WORK="$(mktemp -d)"
 cleanup() {
   docker rm -f "$NAME" >/dev/null 2>&1 || true
+  docker run --rm --entrypoint rm -v "$WORK:/work" "$TERRAFORM_IMAGE" -rf /work/terraform
   rm -rf "$WORK"
 }
 trap cleanup EXIT
