@@ -1,0 +1,37 @@
+name: infra-test
+
+# Terraform and AWS integration tests against AWS Emulator, with no AWS
+# account. See tools/infra-test/README.md.
+
+on:
+  pull_request:
+    paths:
+      - "tools/infra-test/**"
+      - "terraform/**"
+      - ".github/workflows/infra-test.yml"
+  push:
+    branches: [master]
+    paths:
+      - "tools/infra-test/**"
+      - "terraform/**"
+      - ".github/workflows/infra-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  infra-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/infra-test/go.mod
+          cache-dependency-path: tools/infra-test/go.sum
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.15.0
+          working-directory: tools/infra-test
+          args: --config=${{ github.workspace }}/.golangci.yml
+      - name: Emulator, terraform test, apply, plan, Go tests, destroy
+        run: tools/infra-test/run.sh

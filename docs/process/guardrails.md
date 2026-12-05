@@ -52,6 +52,7 @@ Every pull request, every stage ([Feature stages](feature-stages.md), "Gates per
 | Generated Go and TS types match `openapi.yaml` | CI | [ADR-0009](../adr/0009-admin-app-go-bff-react-spa.md) | `admin.yml` | runs |
 | Usage binaries link only their own packages | CI | `apps/usage/README.md` | `usage.yml`: depguard, `scripts/check-linked-deps.sh`, the `images` job | runs |
 | TimescaleDB image works and updates from the previous release | CI | [ADR-0008](../adr/0008-usage-store-on-timescaledb.md) | `timescaledb.yml`, `smoke-test.sh` | runs |
+| Terraform applies to AWS Emulator, shows no drift and destroys; module roles get exactly the access they need | CI | `tools/infra-test/README.md` | `infra-test.yml` (`tools/infra-test/run.sh`) | runs |
 | Diff coverage: 80% of changed lines, 90% in critical code | CI | [Testing](testing.md) §6 | none | missing, HAMSP-43 |
 | Package coverage does not drop (ratchet) | CI | [Testing](testing.md) §6 | none | missing, HAMSP-43 |
 | Feature files are valid, the stage is backed by its gates, the map is current | CI | [Feature stages](feature-stages.md), [Features](../features/README.md) | `features.yml`: `featuremap -check` | runs |
