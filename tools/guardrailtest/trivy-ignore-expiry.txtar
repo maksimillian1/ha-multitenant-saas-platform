@@ -1,0 +1,40 @@
+# Verifies: guardrails AC-14
+# trivy-ignore-expiry: an ignored finding does not fail the scan until its expired_at date; after it, the finding fails again.
+exec trivy config -q --severity HIGH,CRITICAL --exit-code 1 --ignorefile future.yaml high
+
+! exec trivy config -q --severity HIGH,CRITICAL --exit-code 1 --ignorefile past.yaml high
+stdout 'KSV-?0*17'
+
+-- high/pod.yaml --
+apiVersion: v1
+kind: Pod
+metadata:
+  name: privileged
+spec:
+  containers:
+    - name: app
+      image: registry.example.invalid/app:1.0.0
+      securityContext:
+        privileged: true
+-- future.yaml --
+misconfigurations:
+  - id: KSV-0014
+    statement: Fixture for the expiry check of AC-14.
+    expired_at: 2099-01-01
+  - id: KSV-0017
+    statement: Fixture for the expiry check of AC-14.
+    expired_at: 2099-01-01
+  - id: KSV-0118
+    statement: Fixture for the expiry check of AC-14.
+    expired_at: 2099-01-01
+-- past.yaml --
+misconfigurations:
+  - id: KSV-0014
+    statement: Fixture for the expiry check of AC-14.
+    expired_at: 2000-01-01
+  - id: KSV-0017
+    statement: Fixture for the expiry check of AC-14.
+    expired_at: 2000-01-01
+  - id: KSV-0118
+    statement: Fixture for the expiry check of AC-14.
+    expired_at: 2000-01-01

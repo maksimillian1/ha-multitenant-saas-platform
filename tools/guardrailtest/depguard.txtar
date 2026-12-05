@@ -1,0 +1,17 @@
+# Verifies: guardrails AC-5
+# depguard: a forbidden import in apps/usage fails the pre-commit hook and the CI boundaries lint.
+exec $REPO/tools/guardrailtest/hookrepo.sh
+cd wt
+cp ../dep.go apps/usage/internal/core/zz_dep.go
+exec git add apps/usage/internal/core/zz_dep.go
+! exec sh -c 'NO_COLOR=1 lefthook run pre-commit --no-tty 2>&1'
+stdout depguard
+! exec sh -c 'cd apps/usage && golangci-lint run --allow-parallel-runners ./... 2>&1'
+stdout depguard
+
+-- dep.go --
+package core
+
+import "github.com/jackc/pgx/v5"
+
+var hookTestDep = pgx.Identifier{}

@@ -1,0 +1,18 @@
+# Verifies: guardrails AC-4
+# gofmt: an unformatted staged file fails the go-fmt hook, which shows the diff and changes neither the file nor the index.
+exec $REPO/tools/guardrailtest/hookrepo.sh
+cd wt
+cp ../fmt.go apps/gateway/core/zz_fmt.go
+exec git add apps/gateway/core/zz_fmt.go
+exec git rev-parse :apps/gateway/core/zz_fmt.go
+cp stdout ../index.before
+! exec sh -c 'NO_COLOR=1 lefthook run pre-commit --no-tty 2>&1'
+stdout '\+func hookTestFmt\(\) \{\}'
+cmp apps/gateway/core/zz_fmt.go ../fmt.go
+exec git rev-parse :apps/gateway/core/zz_fmt.go
+cmp stdout ../index.before
+
+-- fmt.go --
+package core
+
+func   hookTestFmt( ) {}

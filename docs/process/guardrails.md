@@ -40,7 +40,7 @@ Every pull request, every stage ([Feature stages](feature-stages.md), "Gates per
 | Go tests with `-race` | CI | [Testing](testing.md) §1 | none | missing, HAMSP-85 |
 | gofmt, goimports and golangci-lint on every Go module | CI | [Testing](testing.md) §1 | `lint.yml`, job `go` (shared `.golangci.yml`); `usage.yml` adds its depguard rules | runs |
 | gitleaks on the PR's commits | CI | [Testing](testing.md) §1 | `lint.yml`, job `gitleaks` | runs |
-| The hooks refuse the bad changes they are for | CI | HAMSP-40 | `lint.yml`, job `hooks` (`tools/hooktest/test.sh`) | runs |
+| The hooks refuse the bad changes they are for | CI | HAMSP-40 | `lint.yml`, job `hooks` (`tools/guardrailtest`) | runs |
 | Admin SPA: oxlint, `tsc`, unit tests, build | CI | [Testing](testing.md) §1 | `admin.yml`, job `spa` | runs |
 | Strict TypeScript, Zod checks of BFF responses | CI | HAMSP-41 | none | missing, HAMSP-41 |
 | Strict input decoding in Go services | CI | HAMSP-42 | none | missing, HAMSP-42 |

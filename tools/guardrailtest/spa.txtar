@@ -1,0 +1,26 @@
+# Verifies: guardrails AC-6
+# spa: a tsc error and an oxlint error in a staged TypeScript file of the admin SPA fail the pre-commit hook.
+exec $REPO/tools/guardrailtest/hookrepo.sh
+cd wt
+cp ../types.ts apps/admin/ui/app/src/zz_types.ts
+exec git add apps/admin/ui/app/src/zz_types.ts
+! exec sh -c 'NO_COLOR=1 lefthook run pre-commit --no-tty 2>&1'
+stdout 'TS2322|not assignable'
+
+exec git reset -q --hard HEAD
+exec git clean -qfd
+cp ../hooks.ts apps/admin/ui/app/src/zz_hooks.ts
+exec git add apps/admin/ui/app/src/zz_hooks.ts
+! exec sh -c 'NO_COLOR=1 lefthook run pre-commit --no-tty 2>&1'
+stdout rules-of-hooks
+
+-- types.ts --
+export const hookTestNumber: number = "not a number";
+-- hooks.ts --
+import { useState } from "react";
+
+export function useHookTest(on: boolean) {
+  if (on) {
+    useState(0);
+  }
+}

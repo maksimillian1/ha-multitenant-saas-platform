@@ -1,0 +1,29 @@
+# Verifies: guardrails AC-10
+# govulncheck: a reachable vulnerability in a Go dependency fails the check, and the output names it.
+cd vulnerable-go
+! exec govulncheck ./...
+stdout 'GO-2022-1059'
+
+-- vulnerable-go/go.mod --
+// Pinned to a version with a known reachable vulnerability on purpose: the negative fixture of AC-10.
+module example.com/vulnerable
+
+go 1.26.0
+
+require golang.org/x/text v0.3.7
+-- vulnerable-go/go.sum --
+golang.org/x/text v0.3.7 h1:olpwvP2KacW1ZWvsR7uQhoyTYvKAupfQrRGBFM352Gk=
+golang.org/x/text v0.3.7/go.mod h1:u+2+/6zg+i71rQMx5EYifcz6MCKuco9NR6JIITiCfzQ=
+-- vulnerable-go/main.go --
+package main
+
+import (
+	"fmt"
+
+	"golang.org/x/text/language"
+)
+
+func main() {
+	tags, _, err := language.ParseAcceptLanguage("en-US,en;q=0.9")
+	fmt.Println(tags, err)
+}

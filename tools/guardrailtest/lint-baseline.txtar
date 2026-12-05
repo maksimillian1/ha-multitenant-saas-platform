@@ -1,0 +1,40 @@
+# Verifies: guardrails AC-3
+# lint-baseline: the pre-commit hook reports only findings in changed lines, and the CI lint fails on any finding.
+exec $REPO/tools/guardrailtest/hookrepo.sh
+cd wt
+cp ../old.go apps/gateway/core/zz_old.go
+exec git add apps/gateway/core/zz_old.go
+exec git commit -q -m 'old finding'
+cp ../clean.go apps/gateway/core/zz_new.go
+exec git add apps/gateway/core/zz_new.go
+exec sh -c 'NO_COLOR=1 lefthook run pre-commit --no-tty 2>&1'
+! exec sh -c 'cd apps/gateway && golangci-lint run --allow-parallel-runners --config ../../.golangci.yml ./... 2>&1'
+stdout errcheck
+
+exec git reset -q --hard HEAD~1
+exec git clean -qfd
+cp ../new.go apps/gateway/core/zz_new.go
+exec git add apps/gateway/core/zz_new.go
+! exec sh -c 'NO_COLOR=1 lefthook run pre-commit --no-tty 2>&1'
+stdout errcheck
+
+-- old.go --
+package core
+
+import "encoding/json"
+
+func hookTestOldFinding(b []byte, v any) {
+	json.Unmarshal(b, v)
+}
+-- clean.go --
+package core
+
+func hookTestClean() int { return 1 }
+-- new.go --
+package core
+
+import "encoding/json"
+
+func hookTestNewFinding(b []byte, v any) {
+	json.Unmarshal(b, v)
+}

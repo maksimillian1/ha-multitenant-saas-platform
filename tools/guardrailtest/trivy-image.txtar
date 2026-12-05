@@ -1,0 +1,10 @@
+# Verifies: guardrails AC-12
+# trivy-image: a HIGH or CRITICAL vulnerability with a fixed version fails the scan, and the CI scan ignores unfixed ones.
+exec docker build -q -t security-scan/vulnerable-image image
+! exec trivy image -q --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 security-scan/vulnerable-image
+stdout 'CVE-[0-9]+-[0-9]+'
+
+exec grep -c -- '--ignore-unfixed' $REPO/.github/workflows/security.yml
+
+-- image/Dockerfile --
+FROM alpine:3.10.0
