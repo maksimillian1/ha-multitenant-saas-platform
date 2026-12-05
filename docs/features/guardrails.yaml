@@ -1,5 +1,6 @@
 feature: guardrails
 title: Commit and CI guardrails for format, lint, secrets, vulnerable dependencies, built images, kind manifests and secrets in logs
+stage: alpha
 critical: false
 code:
   - lefthook.yml
@@ -22,30 +23,37 @@ acceptance:
     text: A commit with a hard-coded secret is refused by the pre-commit hook (gitleaks), and a pull request whose commits contain one fails the gitleaks CI job.
     level: integration
     planned: tools/guardrailtest/guardrail_test.go:TestSecret
+    verified: [tools/guardrailtest/guardrail_test.go:TestSecret]
   AC-2:
     text: A //nolint without a linter name or without a reason fails golangci-lint, locally and in CI.
     level: integration
     planned: tools/guardrailtest/guardrail_test.go:TestNoLint
+    verified: [tools/guardrailtest/guardrail_test.go:TestNoLint]
   AC-3:
     text: CI runs the shared .golangci.yml on every Go app with zero findings, so any finding fails CI; the local hook reports only findings in lines changed since HEAD.
     level: integration
     planned: tools/guardrailtest/guardrail_test.go:TestLintBaseline
+    verified: [tools/guardrailtest/guardrail_test.go:TestLintBaseline]
   AC-4:
     text: A staged Go file that is not formatted fails the go-fmt hook, which shows the diff and does not change or stage files.
     level: integration
     planned: tools/guardrailtest/guardrail_test.go:TestGoFmt
+    verified: [tools/guardrailtest/guardrail_test.go:TestGoFmt]
   AC-5:
     text: The depguard boundaries of apps/usage are checked by the hook and in CI.
     level: integration
     planned: tools/guardrailtest/guardrail_test.go:TestDepguard
+    verified: [tools/guardrailtest/guardrail_test.go:TestDepguard]
   AC-6:
     text: An oxlint or tsc error in a staged TypeScript file of the admin SPA fails the hook; CI runs both in admin.yml.
     level: integration
     planned: tools/guardrailtest/guardrail_test.go:TestSPA
+    verified: [tools/guardrailtest/guardrail_test.go:TestSPA]
   AC-7:
     text: The Claude Code hook before git commit refuses --no-verify and -n, formats and stages fully staged Go files and leaves partially staged ones unchanged, and blocks the commit when lefthook fails.
     level: integration
     planned: tools/guardrailtest/guardrail_test.go:TestClaudeHook
+    verified: [tools/guardrailtest/guardrail_test.go:TestClaudeHook]
   AC-8:
     text: AGENTS.md has a Guardrails section with the rules not to weaken a check without an issue, not to change a test to make it pass, to read the feature file first and announce critical changes with boundary tests first, and to run lint and the touched tests before reporting done.
     level: manual
@@ -54,55 +62,69 @@ acceptance:
     text: The skills feature-clarify, feature-plan and feature-verify reference the Guardrails section of AGENTS.md.
     level: integration
     planned: tools/guardrailtest/guardrail_test.go:TestSkillRefs
+    verified: [tools/guardrailtest/guardrail_test.go:TestSkillRefs]
   AC-10:
     text: A pull request that adds a Go dependency with a known vulnerability reachable from the code of a module under apps/ or tools/ fails CI, and govulncheck names the vulnerability.
     level: integration
     planned: tools/guardrailtest/guardrail_test.go:TestGovulncheck
+    verified: [tools/guardrailtest/guardrail_test.go:TestGovulncheck]
   AC-11:
     text: A pull request that adds a production npm dependency of the admin SPA with a known HIGH or CRITICAL advisory fails CI; a dev-only dependency with an advisory does not.
     level: integration
     planned: tools/guardrailtest/guardrail_test.go:TestPnpmAudit
+    verified: [tools/guardrailtest/guardrail_test.go:TestPnpmAudit]
   AC-12:
     text: CI scans every image built from apps/* and images/timescaledb, for linux/arm64 too, and fails on a HIGH or CRITICAL vulnerability that has a fixed version; a vulnerability with no fix does not fail CI.
     level: integration
     planned: tools/guardrailtest/guardrail_test.go:TestTrivyImage
+    verified: [tools/guardrailtest/guardrail_test.go:TestTrivyImage]
   AC-13:
     text: CI fails on a HIGH or CRITICAL misconfiguration in prototype/k8s, such as a privileged container or a hostPath volume; lower severities do not fail CI.
     level: integration
     planned: tools/guardrailtest/guardrail_test.go:TestTrivyConfig
+    verified: [tools/guardrailtest/guardrail_test.go:TestTrivyConfig]
   AC-14:
     text: A finding listed in .trivyignore.yaml with a statement and an expired_at date in the future does not fail CI; once expired_at has passed, the same finding fails CI again.
     level: integration
     planned: tools/guardrailtest/guardrail_test.go:TestTrivyIgnoreExpiry
+    verified: [tools/guardrailtest/guardrail_test.go:TestTrivyIgnoreExpiry]
   AC-15:
     text: A Semgrep rule fails CI on a Go slog or log call whose key or argument is named token, secret, password or authorization, or that logs the Authorization header value; the rule has at least one positive and one negative test case, and the test cases run in CI.
     level: unit
     planned: .semgrep/log-secrets.go:logSecretsCases
+    verified: [.semgrep/log-secrets.go:logSecretsCases]
 
   AC-16:
     text: CI runs tools/infra-test on PRs that change tools/infra-test or terraform; the job fails if terraform apply to AWS Emulator fails, if a second plan shows changes, or if destroy fails.
     level: integration
     planned: tools/guardrailtest/infra_test.go:TestInfraTestTerraformFailures
+    verified: [tools/guardrailtest/infra_test.go:TestInfraTestTerraformFailures]
   AC-17:
     text: 'The job cannot reach a real AWS account: every emulator provider has allowed_account_ids = ["000000000000"], the Go tests stop on any other account, run.sh unsets AWS credential variables.'
     level: unit
     planned: tools/guardrailtest/infra_test.go:TestInfraTestEmulatorOnly
+    verified: [tools/guardrailtest/infra_test.go:TestInfraTestEmulatorOnly]
   AC-18:
     text: A skipped Go infra test fails the job.
     level: integration
     planned: tools/guardrailtest/infra_test.go:TestInfraTestSkippedTest
+    verified: [tools/guardrailtest/infra_test.go:TestInfraTestSkippedTest]
   AC-19:
     text: A role given a permission its module must not grant (the writer role with s3:DeleteObject) fails the job; every "denied" test has a canary.
     level: integration
     planned: tools/guardrailtest/infra_test.go:TestInfraTestOverPermissiveRole
+    verified: [tools/guardrailtest/infra_test.go:TestInfraTestOverPermissiveRole]
 
 checklist:
   T-01:
     planned: does not apply — CI and commit tooling; it reads no tenant data and serves no tenant request
+    verified: n/a — no tenant data or tenant request in the diff
   T-02:
     planned: does not apply — no input or output across a service boundary
+    verified: n/a — no input or output across a service boundary in the diff
   T-08:
     planned: does not apply — no migration
+    verified: n/a — no migration in the diff
 
 comments:
   - at: .github/workflows/security.yml:trivy-image
@@ -116,4 +138,17 @@ quality_scenarios:
   touched: []
 
 gates:
+  G-01: {status: n/a, by: verify, date: 2026-12-05, note: no release flag}
+  G-02: {status: pass, by: verify, date: 2026-12-05, commit: 25cd3640, note: "AC-8 is manual: confirmed by the owner in chat on 2026-12-05"}
+  G-03: {status: n/a, by: verify, date: 2026-12-05, note: no input across a service boundary}
+  G-04: {status: pass, by: verify, date: 2026-12-05, commit: 25cd3640, level: basic}
+  G-05: {status: pass, by: verify, date: 2026-12-05, note: no QS touched}
   G-07: {status: pass, by: owner, date: 2026-11-25, note: plan for alpha approved in chat}
+
+runs:
+  - date: 2026-12-05
+    commit: 25cd3640
+    stage_checked: alpha
+    verdict: ready
+    failed: []
+    not_checked: []
