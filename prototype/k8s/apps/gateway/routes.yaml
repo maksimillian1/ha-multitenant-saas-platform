@@ -39,5 +39,7 @@ metadata:
   labels:
     hamsp.io/gateway-routes: "true"
 data:
+  # exampleweb calls the gateway by its Service name, so that host needs the route too.
   routes.json: |
-    [{"host": "api.localtest.me", "prefix": "/items", "upstream": "http://exampleapp.exampleapp.svc:8080"}]
+    [{"host": "api.localtest.me", "prefix": "/items", "upstream": "http://exampleapp.exampleapp.svc:8080"},
+     {"host": "api-gateway.gateway.svc", "prefix": "/items", "upstream": "http://exampleapp.exampleapp.svc:8080"}]

@@ -63,3 +63,6 @@ comments:
   - at: prototype/k8s/apps/gateway/routes.yaml
     text: "# The API Gateway reads its route table from every ConfigMap in this namespace labelled hamsp.io/gateway-routes=true (apps/gateway/routes). A business app's routes come from the app registry, never from the app's own chart."
     why: a reader would otherwise add routes to an app chart
+  - at: prototype/k8s/apps/gateway/routes.yaml:routes.json
+    text: "# exampleweb calls the gateway by its Service name, so that host needs the route too."
+    why: the second host looks like a duplicate to remove
