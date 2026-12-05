@@ -70,9 +70,10 @@ func NewService(authn core.Authenticator, routes []Route, reporter core.UsageRep
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(pr.In.Context().Value(upstreamKey{}).(*url.URL))
 			pr.SetXForwarded()
-			// The JWT stays at the gateway; services get only the tenant.
+			// The JWT stays at the gateway; services get only the tenant and the user.
 			pr.Out.Header.Del("Authorization")
 			pr.Out.Header.Set(core.TenantHeader, pr.In.Header.Get(core.TenantHeader))
+			pr.Out.Header.Set(core.UserHeader, pr.In.Header.Get(core.UserHeader))
 		},
 		Transport: &http.Transport{
 			Proxy:                 nil,
@@ -101,13 +102,18 @@ func (s *Service) match(path string) *Route {
 func (s *Service) Handler(w http.ResponseWriter, r *http.Request) {
 	// Never trust a tenant header from the client.
 	r.Header.Del(core.TenantHeader)
+	for name := range r.Header {
+		if strings.HasPrefix(strings.ToLower(name), core.UserHeaderPrefix) {
+			r.Header.Del(name)
+		}
+	}
 
 	token, err := auth.BearerToken(r)
 	if err != nil {
 		core.WriteError(w, http.StatusUnauthorized, "missing bearer token")
 		return
 	}
-	tenant, err := s.Auth.Tenant(r.Context(), token)
+	tenant, user, err := s.Auth.Identify(r.Context(), token)
 	if errors.Is(err, auth.ErrTenantBlocked) {
 		s.Log.InfoContext(r.Context(), "rejected suspended tenant", "path", r.URL.Path)
 		core.WriteError(w, http.StatusForbidden, "tenant suspended")
@@ -139,6 +145,7 @@ func (s *Service) Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Header.Set(core.TenantHeader, tenant)
+	r.Header.Set(core.UserHeader, user)
 	s.proxy.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), upstreamKey{}, route.Upstream)))
 }
 

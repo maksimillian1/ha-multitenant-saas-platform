@@ -20,15 +20,15 @@ import (
 
 type fakeAuth struct{}
 
-func (fakeAuth) Tenant(_ context.Context, token string) (string, error) {
+func (fakeAuth) Identify(_ context.Context, token string) (tenant, user string, err error) {
 	if token == "token-suspended" {
-		return "", auth.ErrTenantBlocked
+		return "", "", auth.ErrTenantBlocked
 	}
 	tenant, ok := strings.CutPrefix(token, "token-")
 	if !ok {
-		return "", errors.New("bad token")
+		return "", "", errors.New("bad token")
 	}
-	return tenant, nil
+	return tenant, "user-of-" + tenant, nil
 }
 
 type seen struct {
@@ -102,6 +102,25 @@ func TestTenantHeaderComesFromTokenOnly(t *testing.T) {
 	}
 	if items.path != "/items/42" {
 		t.Fatalf("upstream path = %q, want /items/42", items.path)
+	}
+}
+
+// Verifies: gateway-tenant-header AC-2; T-01, T-04, T-12
+func TestUserHeaderComesFromTokenOnly(t *testing.T) {
+	g, items, _ := newGateway(t)
+	w := send(g, "/items", "Bearer token-a",
+		"X-User-Id", "user-of-b", "X-User-Email", "boss@b.test", "X-User-Roles", "admin", "x-user-anything", "1",
+		"Connection", "X-User-Id")
+	if w.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", w.Code, w.Body)
+	}
+	if got := items.header.Values(core.UserHeader); len(got) != 1 || got[0] != "user-of-a" {
+		t.Fatalf("upstream %s = %v, want [user-of-a]", core.UserHeader, got)
+	}
+	for name := range items.header {
+		if strings.HasPrefix(strings.ToLower(name), core.UserHeaderPrefix) && name != http.CanonicalHeaderKey(core.UserHeader) {
+			t.Errorf("client header %s reached the upstream", name)
+		}
 	}
 }
 
