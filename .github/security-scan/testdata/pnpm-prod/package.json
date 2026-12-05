@@ -1,5 +1,5 @@
 {
-  "name": "npm-prod-fixture",
+  "name": "pnpm-prod-fixture",
   "private": true,
   "dependencies": { "minimist": "0.0.8" }
 }

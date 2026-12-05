@@ -60,7 +60,7 @@ acceptance:
   AC-11:
     text: A pull request that adds a production npm dependency of the admin SPA with a known HIGH or CRITICAL advisory fails CI; a dev-only dependency with an advisory does not.
     level: integration
-    planned: .github/security-scan/test.sh:case_npm_audit
+    planned: .github/security-scan/test.sh:case_pnpm_audit
   AC-12:
     text: CI scans every image built from apps/* and images/timescaledb, for linux/arm64 too, and fails on a HIGH or CRITICAL vulnerability that has a fixed version; a vulnerability with no fix does not fail CI.
     level: integration

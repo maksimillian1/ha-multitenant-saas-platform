@@ -37,14 +37,17 @@ jobs:
         working-directory: apps/admin/ui/app
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: apps/admin/ui/app/package.json
       - uses: actions/setup-node@v4
         with:
           node-version-file: apps/admin/ui/app/.nvmrc
-          cache: npm
-          cache-dependency-path: apps/admin/ui/app/package-lock.json
-      - run: npm ci
+          cache: pnpm
+          cache-dependency-path: apps/admin/ui/app/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
       - name: TypeScript types match openapi.yaml
-        run: npm run gen:api && git diff --exit-code
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
+        run: pnpm run gen:api && git diff --exit-code
+      - run: pnpm run lint
+      - run: pnpm test
+      - run: pnpm run build

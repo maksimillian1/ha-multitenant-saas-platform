@@ -5,8 +5,8 @@
 # that the right hook or CI command refuses it. The guardrail files are copied
 # from the working tree, so uncommitted changes to them are tested too.
 #
-# Needs on PATH: git, jq, lefthook, golangci-lint, gitleaks, go, node/npx; and
-# apps/admin/ui/app/node_modules (npm ci). Run from anywhere in the repo:
+# Needs on PATH: git, jq, lefthook, golangci-lint, gitleaks, go, node/pnpm; and
+# apps/admin/ui/app/node_modules (pnpm install). Run from anywhere in the repo:
 #   tools/hooktest/test.sh
 set -uo pipefail
 
@@ -28,7 +28,7 @@ for f in lefthook.yml .golangci.yml .claude/hooks/pre-commit.sh; do
 done
 spa=apps/admin/ui/app
 if [ ! -d "$repo/$spa/node_modules" ]; then
-  echo "missing $spa/node_modules: run npm ci there" >&2
+  echo "missing $spa/node_modules: run pnpm install there" >&2
   exit 1
 fi
 ln -s "$repo/$spa/node_modules" "$wt/$spa/node_modules"

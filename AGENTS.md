@@ -37,7 +37,7 @@ These rules hold while you write code. Checks run at commit (`lefthook.yml`, and
 5. **Check before you report done.** Before you say the work is done, run lint and the tests of the touched packages, and report what ran and what failed:
    * `golangci-lint run --config ../../.golangci.yml ./...` in each touched app under `apps/`;
    * `go test ./<touched packages>/...`; database tests need `TEST_DATABASE_URL` (`apps/usage/internal/testpg`), and a skipped test is not a pass;
-   * `npm run lint && npm test` in `apps/admin/ui/app` when the SPA changed.
+   * `pnpm run lint && pnpm test` in `apps/admin/ui/app` when the SPA changed.
 6. **Never skip the hooks.** Do not use `git commit --no-verify` or `-n`. Fix the finding instead.
 
 ## Code comments

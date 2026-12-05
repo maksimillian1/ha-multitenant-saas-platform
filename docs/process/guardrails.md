@@ -47,7 +47,7 @@ Every pull request, every stage ([Feature stages](feature-stages.md), "Gates per
 | Go builds for `arm64` (C-06) | CI | [requirements](../architecture/requirements.md) C-06 | `Build for arm64` step in the four Go workflows | runs |
 | Every image we build is multi-arch (C-06) | CI | [requirements](../architecture/requirements.md) C-06 | `timescaledb.yml` only; the app images build for the runner's architecture | missing, HAMSP-27 |
 | No AGPL dependency under `/apps` (C-03) | CI | [requirements](../architecture/requirements.md) C-03 | `licenses.yml`: Go modules with a negative fixture, and npm | runs |
-| govulncheck on every Go module; `npm audit --omit=dev` on the admin SPA | CI | [Testing](testing.md) §1 | `security.yml`, jobs `govulncheck` and `npm-audit`, each with a negative fixture | runs |
+| govulncheck on every Go module; `pnpm audit --prod` on the admin SPA | CI | [Testing](testing.md) §1 | `security.yml`, jobs `govulncheck` and `pnpm-audit`, each with a negative fixture | runs |
 | trivy on every image we build (amd64 and arm64) and on `prototype/k8s`: HIGH and CRITICAL fail; accepted findings expire (`.trivyignore.yaml`) | CI | [Testing](testing.md) §1 | `security.yml`, jobs `trivy-image` and `trivy-config`, with fixtures | runs |
 | No token, secret, password or Authorization header in a Go log call | CI | [Testing](testing.md) §1 | `security.yml`, job `semgrep` (`.semgrep/log-secrets.yaml` and its test cases) | runs |
 | Generated Go and TS types match `openapi.yaml` | CI | [ADR-0009](../adr/0009-admin-app-go-bff-react-spa.md) | `admin.yml` | runs |

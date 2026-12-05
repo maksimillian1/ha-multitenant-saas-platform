@@ -27,12 +27,12 @@ case_govulncheck() {
 }
 
 # Verifies: guardrails AC-11
-case_npm_audit() {
+case_pnpm_audit() {
   local out rc
-  out=$(cd "$fixtures/npm-prod" && npm audit --omit=dev --audit-level=high 2>&1); rc=$?
-  expect_refused "AC-11 npm audit fails on a production dependency with a critical advisory" "Severity: critical" "$out" $rc
-  out=$(cd "$fixtures/npm-dev" && npm audit --omit=dev --audit-level=high 2>&1); rc=$?
-  expect_passed "AC-11 npm audit passes when only a dev dependency has the advisory" "$out" $rc
+  out=$(cd "$fixtures/pnpm-prod" && pnpm audit --prod --audit-level high 2>&1); rc=$?
+  expect_refused "AC-11 pnpm audit fails on a production dependency with a critical advisory" "GHSA-xvch-5gv4-984h" "$out" $rc
+  out=$(cd "$fixtures/pnpm-dev" && pnpm audit --prod --audit-level high 2>&1); rc=$?
+  expect_passed "AC-11 pnpm audit passes when only a dev dependency has the advisory" "$out" $rc
 }
 
 # Verifies: guardrails AC-12

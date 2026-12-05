@@ -1,7 +1,7 @@
 # The JSON API of the admin app. The Go types (api/types.gen.go, oapi-codegen)
 # and the SPA's client types (ui/app/src/api/schema.d.ts, openapi-typescript)
 # are generated from this file; change it first, then run `go generate ./...`
-# and `npm run gen:api` in ui/app.
+# and `pnpm run gen:api` in ui/app.
 #
 # State-changing requests need `X-Requested-With: XMLHttpRequest` and the app's
 # own origin (CSRF). Organizations are created and deleted only as tenants (ADR-0012).
