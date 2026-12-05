@@ -143,7 +143,7 @@ gates:
   G-03: {status: n/a, by: verify, date: 2026-12-05, note: no input across a service boundary}
   G-04: {status: pass, by: verify, date: 2026-12-05, commit: 25cd3640, level: basic}
   G-05: {status: pass, by: verify, date: 2026-12-05, note: no QS touched}
-  G-07: {status: pass, by: owner, date: 2026-11-25, note: plan for alpha approved in chat}
+  G-07: {status: pass, by: owner, date: 2026-12-05, note: "plan for alpha approved in chat on 2026-11-25; AC-16..AC-19 and their fixtures approved in chat on 2026-12-05"}
 
 runs:
   - date: 2026-12-05
