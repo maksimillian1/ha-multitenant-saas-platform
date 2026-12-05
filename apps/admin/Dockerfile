@@ -3,10 +3,10 @@
 # linux/amd64,linux/arm64` needs no emulation (C-06).
 FROM --platform=$BUILDPLATFORM node:22-slim AS spa
 WORKDIR /app
-COPY ui/app/package.json ui/app/package-lock.json ./
-RUN npm ci
+COPY ui/app/package.json ui/app/pnpm-lock.yaml ui/app/pnpm-workspace.yaml ./
+RUN npm install -g pnpm@12.26.0 && pnpm install --frozen-lockfile
 COPY ui/app/ ./
-RUN npm run build
+RUN pnpm run build
 
 FROM --platform=$BUILDPLATFORM golang:1.26 AS build
 ARG TARGETOS TARGETARCH

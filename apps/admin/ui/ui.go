@@ -13,7 +13,7 @@ import (
 	"github.com/maksimillian1/ha-multitenant-saas-platform/apps/admin/core"
 )
 
-// dist/.gitkeep lets the package compile before the first `npm run build`.
+// dist/.gitkeep lets the package compile before the first `pnpm run build`.
 //
 //go:embed all:app/dist
 var app embed.FS
@@ -59,7 +59,7 @@ func (s *Service) Handler(w http.ResponseWriter, r *http.Request) {
 	// Any other path is a route of the SPA's router.
 	index, err := fs.ReadFile(s.Files, "index.html")
 	if errors.Is(err, fs.ErrNotExist) {
-		http.Error(w, "the SPA is not built: run npm run build in apps/admin/ui/app", http.StatusServiceUnavailable)
+		http.Error(w, "the SPA is not built: run pnpm run build in apps/admin/ui/app", http.StatusServiceUnavailable)
 		return
 	}
 	if err != nil {
