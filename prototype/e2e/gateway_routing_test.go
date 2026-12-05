@@ -10,7 +10,12 @@ import (
 	"time"
 )
 
-const echoImage = "registry.k8s.io/e2e-test-images/agnhost:2.53"
+// The image is already in the cluster for the tenant network test.
+const echoImage = "busybox:1.37"
+
+const echoScript = `mkdir -p /tmp/www/cgi-bin && printf '#!/bin/sh\nprintf "Content-Type: text/plain\\r\\n\\r\\n"\n` +
+	`echo "app=$APP path=$REQUEST_URI user=$HTTP_X_USER_ID tenant=$HTTP_X_TENANT_ID"\n' > /tmp/www/cgi-bin/echo && ` +
+	`chmod +x /tmp/www/cgi-bin/echo && exec httpd -f -p 8080 -h /tmp/www`
 
 func echoApps(t *testing.T, id string) string {
 	t.Helper()
@@ -32,7 +37,8 @@ spec:
       containers:
         - name: echo
           image: %[3]s
-          args: [netexec, --http-port=8080]
+          command: [sh, -c, %[4]q]
+          env: [{name: APP, value: %[1]s}]
           securityContext: {allowPrivilegeEscalation: false, runAsNonRoot: true, runAsUser: 65534, capabilities: {drop: [ALL]}}
 ---
 apiVersion: v1
@@ -41,7 +47,7 @@ metadata: {name: %[1]s, namespace: %[2]s}
 spec:
   selector: {app: %[1]s}
   ports: [{port: 8080, targetPort: 8080}]
-`, app, ns, echoImage)
+`, app, ns, echoImage, echoScript)
 	}
 	applyTemporary(t, b.String())
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
@@ -138,27 +144,22 @@ func TestGatewayRoutesAppsByHostFromConfigMaps(t *testing.T) {
 	sub, _ := claims["sub"].(string)
 
 	for host, app := range map[string]string{hostA: "app-a", hostB: "app-b"} {
+		want := fmt.Sprintf("app=%s path=/cgi-bin/echo?x=1 user=%s tenant=%s", app, sub, tenA.OrgID)
 		eventually(t, 2*time.Minute, host+" routed to "+app, func() (bool, string) {
-			status, body := getOn(t, host, "/hostname", tok)
-			return status == http.StatusOK && strings.HasPrefix(body, app+"-"), fmt.Sprintf("%d %s", status, body)
+			status, body := getOn(t, host, "/cgi-bin/echo?x=1", tok, "X-User-Id", "forged-user", "X-Tenant-Id", tenB.OrgID)
+			return status == http.StatusOK && body == want, fmt.Sprintf("%d %q, want %q", status, body, want)
 		})
 	}
-	for header, want := range map[string]string{"X-User-Id": sub, "X-Tenant-Id": tenA.OrgID} {
-		status, got := getOn(t, hostA, "/header?key="+header, tok, "X-User-Id", "forged-user", "X-Tenant-Id", tenB.OrgID)
-		if status != http.StatusOK || got != want {
-			t.Errorf("%s at the app: %d %q, want %q", header, status, got, want)
-		}
-	}
-	if status, body := getOn(t, hostA, "/hostname", ""); status != http.StatusUnauthorized {
+	if status, body := getOn(t, hostA, "/cgi-bin/echo", ""); status != http.StatusUnauthorized {
 		t.Errorf("no token: %d %s, want 401", status, body)
 	}
-	if status, body := getOn(t, unknown, "/hostname", tok); status != http.StatusNotFound {
+	if status, body := getOn(t, unknown, "/cgi-bin/echo", tok); status != http.StatusNotFound {
 		t.Errorf("host without a route: %d %s, want 404", status, body)
 	}
 
 	removeTable()
 	eventually(t, 2*time.Minute, "routes gone after the ConfigMap is deleted", func() (bool, string) {
-		status, body := getOn(t, hostA, "/hostname", tok)
+		status, body := getOn(t, hostA, "/cgi-bin/echo", tok)
 		return status == http.StatusNotFound, fmt.Sprintf("%d %s", status, body)
 	})
 	if after := gatewayRestarts(t); after != restarts {
