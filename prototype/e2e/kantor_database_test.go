@@ -81,7 +81,7 @@ func TestKantorAppRoleCannotLeaveItsTenant(t *testing.T) {
 	for name, sql := range map[string]string{
 		"disable RLS":       "ALTER TABLE " + table + " DISABLE ROW LEVEL SECURITY",
 		"drop the policy":   "DROP POLICY tenant_isolation ON " + table,
-		"row_security off":  "SET row_security = off; SELECT count(*) FROM " + table,
+		"row_security off":  "BEGIN; SET LOCAL row_security = off; SELECT count(*) FROM " + table + "; ROLLBACK;",
 		"become the owner":  "SET ROLE kantor_owner",
 		"grant bypassrls":   "ALTER ROLE kantor_app BYPASSRLS",
 		"create a database": "CREATE DATABASE " + table,
