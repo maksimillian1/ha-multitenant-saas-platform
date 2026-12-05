@@ -16,8 +16,6 @@ import (
 
 	"github.com/zitadel/oidc/v3/pkg/oidc"
 	"github.com/zitadel/oidc/v3/pkg/op"
-
-	"github.com/maksimillian1/ha-multitenant-saas-platform/apps/gateway/core"
 )
 
 // Zitadel Organization ID of the token's user.
@@ -47,29 +45,29 @@ func NewVerifier(issuer, audience, zitadelAdminOrg string, keys oidc.KeySet) *Ve
 	return &Verifier{verifier: op.NewAccessTokenVerifier(issuer, keys), audience: audience, zitadelAdminOrg: zitadelAdminOrg}
 }
 
-func (v *Verifier) Identify(ctx context.Context, token string) (core.Identity, error) {
+func (v *Verifier) Identify(ctx context.Context, token string) (tenant, user string, err error) {
 	claims, err := op.VerifyAccessToken[*oidc.AccessTokenClaims](ctx, token, v.verifier)
 	if err != nil {
-		return core.Identity{}, fmt.Errorf("invalid token: %w", err)
+		return "", "", fmt.Errorf("invalid token: %w", err)
 	}
 	// VerifyAccessToken does not check aud.
 	if !slices.Contains(claims.Audience, v.audience) {
-		return core.Identity{}, ErrWrongAudience
+		return "", "", ErrWrongAudience
 	}
-	tenant, _ := claims.Claims[TenantClaim].(string)
+	tenant, _ = claims.Claims[TenantClaim].(string)
 	if !idRe.MatchString(tenant) {
-		return core.Identity{}, ErrNoTenant
+		return "", "", ErrNoTenant
 	}
 	if !idRe.MatchString(claims.Subject) {
-		return core.Identity{}, ErrNoUser
+		return "", "", ErrNoUser
 	}
 	if tenant == v.zitadelAdminOrg {
-		return core.Identity{}, ErrNotTenant
+		return "", "", ErrNotTenant
 	}
 	if v.Blocked != nil && v.Blocked(tenant) {
-		return core.Identity{}, ErrTenantBlocked
+		return "", "", ErrTenantBlocked
 	}
-	return core.Identity{Tenant: tenant, User: claims.Subject}, nil
+	return tenant, claims.Subject, nil
 }
 
 func BearerToken(r *http.Request) (string, error) {

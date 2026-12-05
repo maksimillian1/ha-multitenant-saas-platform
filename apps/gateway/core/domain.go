@@ -14,11 +14,6 @@ const (
 	UserHeaderPrefix = "x-user-"
 )
 
-type Identity struct {
-	Tenant string
-	User   string
-}
-
 type UsageEvent struct {
 	ID         string         `json:"event_id"`
 	Time       time.Time      `json:"event_time"`
@@ -39,7 +34,7 @@ func APICallEvent(tenant string, start time.Time, method, path string, status in
 }
 
 type Authenticator interface {
-	Identify(ctx context.Context, token string) (Identity, error)
+	Identify(ctx context.Context, token string) (tenant, user string, err error)
 }
 
 // Report must not block.

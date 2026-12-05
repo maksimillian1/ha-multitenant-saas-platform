@@ -20,15 +20,15 @@ import (
 
 type fakeAuth struct{}
 
-func (fakeAuth) Identify(_ context.Context, token string) (core.Identity, error) {
+func (fakeAuth) Identify(_ context.Context, token string) (tenant, user string, err error) {
 	if token == "token-suspended" {
-		return core.Identity{}, auth.ErrTenantBlocked
+		return "", "", auth.ErrTenantBlocked
 	}
 	tenant, ok := strings.CutPrefix(token, "token-")
 	if !ok {
-		return core.Identity{}, errors.New("bad token")
+		return "", "", errors.New("bad token")
 	}
-	return core.Identity{Tenant: tenant, User: "user-of-" + tenant}, nil
+	return tenant, "user-of-" + tenant, nil
 }
 
 type seen struct {

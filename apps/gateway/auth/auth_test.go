@@ -78,12 +78,12 @@ func claims(mod func(map[string]any)) map[string]any {
 // Verifies: gateway-auth AC-14
 func TestValidTokenReturnsOrganizationAndUser(t *testing.T) {
 	key := newKey(t, "k1")
-	id, err := newTestVerifier(t, key).Identify(context.Background(), sign(t, key, claims(nil)))
+	tenant, user, err := newTestVerifier(t, key).Identify(context.Background(), sign(t, key, claims(nil)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if id.Tenant != "396438053259838069" || id.User != "user-1" {
-		t.Fatalf("identity = %+v", id)
+	if tenant != "396438053259838069" || user != "user-1" {
+		t.Fatalf("tenant %q, user %q", tenant, user)
 	}
 }
 
@@ -91,7 +91,7 @@ func TestValidTokenReturnsOrganizationAndUser(t *testing.T) {
 func TestAudienceAsString(t *testing.T) {
 	key := newKey(t, "k1")
 	tok := sign(t, key, claims(func(c map[string]any) { c["aud"] = audience }))
-	if _, err := newTestVerifier(t, key).Identify(context.Background(), tok); err != nil {
+	if _, _, err := newTestVerifier(t, key).Identify(context.Background(), tok); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -120,8 +120,8 @@ func TestInvalidTokensAreRejected(t *testing.T) {
 		"bad subject":     sign(t, key, claims(func(c map[string]any) { c["sub"] = "a\r\nX-Tenant-Id: b" })),
 	}
 	for name, tok := range cases {
-		if id, err := v.Identify(context.Background(), tok); err == nil {
-			t.Errorf("%s: accepted, identity %+v", name, id)
+		if tenant, user, err := v.Identify(context.Background(), tok); err == nil {
+			t.Errorf("%s: accepted, tenant %q, user %q", name, tenant, user)
 		}
 	}
 }
@@ -130,9 +130,9 @@ func TestInvalidTokensAreRejected(t *testing.T) {
 func TestZitadelAdminOrgIsNotATenant(t *testing.T) {
 	key := newKey(t, "k1")
 	tok := sign(t, key, claims(func(c map[string]any) { c[TenantClaim] = zitadelAdminOrg }))
-	id, err := newTestVerifier(t, key).Identify(context.Background(), tok)
+	tenant, _, err := newTestVerifier(t, key).Identify(context.Background(), tok)
 	if !errors.Is(err, ErrNotTenant) {
-		t.Fatalf("identity %+v, err %v; want ErrNotTenant", id, err)
+		t.Fatalf("tenant %q, err %v; want ErrNotTenant", tenant, err)
 	}
 }
 
@@ -141,11 +141,11 @@ func TestBlockedTenantIsRejected(t *testing.T) {
 	key := newKey(t, "k1")
 	v := newTestVerifier(t, key)
 	v.Blocked = func(tenant string) bool { return tenant == "396438053259838069" }
-	if _, err := v.Identify(context.Background(), sign(t, key, claims(nil))); !errors.Is(err, ErrTenantBlocked) {
+	if _, _, err := v.Identify(context.Background(), sign(t, key, claims(nil))); !errors.Is(err, ErrTenantBlocked) {
 		t.Fatalf("err %v, want ErrTenantBlocked", err)
 	}
 	tok := sign(t, key, claims(func(c map[string]any) { c[TenantClaim] = "other" }))
-	if _, err := v.Identify(context.Background(), tok); err != nil {
+	if _, _, err := v.Identify(context.Background(), tok); err != nil {
 		t.Fatalf("other tenant: %v", err)
 	}
 }

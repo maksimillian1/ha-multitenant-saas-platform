@@ -113,7 +113,7 @@ func (s *Service) Handler(w http.ResponseWriter, r *http.Request) {
 		core.WriteError(w, http.StatusUnauthorized, "missing bearer token")
 		return
 	}
-	id, err := s.Auth.Identify(r.Context(), token)
+	tenant, user, err := s.Auth.Identify(r.Context(), token)
 	if errors.Is(err, auth.ErrTenantBlocked) {
 		s.Log.InfoContext(r.Context(), "rejected suspended tenant", "path", r.URL.Path)
 		core.WriteError(w, http.StatusForbidden, "tenant suspended")
@@ -133,7 +133,7 @@ func (s *Service) Handler(w http.ResponseWriter, r *http.Request) {
 		r.Body, w = body, rec
 		defer func() {
 			// Headers, bodies and query strings are never reported.
-			s.Usage.Report(core.APICallEvent(id.Tenant, start, r.Method, r.URL.Path, rec.status,
+			s.Usage.Report(core.APICallEvent(tenant, start, r.Method, r.URL.Path, rec.status,
 				time.Since(start), body.n, rec.bytes))
 		}()
 	}
@@ -144,8 +144,8 @@ func (s *Service) Handler(w http.ResponseWriter, r *http.Request) {
 		core.WriteError(w, http.StatusNotFound, "no such route")
 		return
 	}
-	r.Header.Set(core.TenantHeader, id.Tenant)
-	r.Header.Set(core.UserHeader, id.User)
+	r.Header.Set(core.TenantHeader, tenant)
+	r.Header.Set(core.UserHeader, user)
 	s.proxy.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), upstreamKey{}, route.Upstream)))
 }
 
