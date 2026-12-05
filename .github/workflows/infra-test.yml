@@ -1,0 +1,40 @@
+name: infra-test
+
+on:
+  pull_request:
+    paths:
+      - "tools/infra-test/**"
+      - "terraform/**"
+      - ".github/workflows/infra-test.yml"
+      - "tools/guardrailtest/infra_test.go"
+      - "tools/guardrailtest/testdata/infra-test/**"
+  push:
+    branches: [master]
+    paths:
+      - "tools/infra-test/**"
+      - "terraform/**"
+      - ".github/workflows/infra-test.yml"
+      - "tools/guardrailtest/infra_test.go"
+      - "tools/guardrailtest/testdata/infra-test/**"
+
+permissions:
+  contents: read
+
+jobs:
+  infra-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/infra-test/go.mod
+          cache-dependency-path: tools/infra-test/go.sum
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.15.0
+          working-directory: tools/infra-test
+          args: --config=${{ github.workspace }}/.golangci.yml
+      - name: Emulator, terraform test, apply, plan, Go tests, destroy
+        run: tools/infra-test/run.sh
+      - name: The job refuses failed Terraform, skipped tests and over-permissive roles
+        run: go -C tools/guardrailtest test -count=1 -timeout 20m -run '^TestInfraTest' .

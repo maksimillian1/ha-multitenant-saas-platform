@@ -28,6 +28,7 @@ Heavier tests (end-to-end on kind, fuzzing, control canaries, load, chaos) are n
 | Integration | Real PostgreSQL (with RLS), Kafka or Zitadel in containers; one service. |
 | Contract | The code against the examples of a schema in `docs/contracts/` ([ADR-0010](../adr/0010-usage-event-contracts.md)). |
 | End-to-end | The kind cluster, through the API Gateway with real tokens; Playwright for the admin app. |
+| Infrastructure | Terraform and our code that calls AWS, against AWS Emulator: apply, no drift, destroy, and the access of each role. No AWS account. What it does not cover: [tools/infra-test](../../tools/infra-test/README.md). |
 | Fuzz | Go fuzz targets for decoders and parsers of untrusted input. |
 | Control canary | One critical control is removed on purpose; its test must fail. Shows that the test can see the breach (T-12). |
 | Mutation | The code is changed automatically, many times; a test must fail each time. Optional, for pure Go logic (section 4). |
