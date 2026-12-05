@@ -99,5 +99,4 @@ jobs:
           sha256sum --check --ignore-missing "gitleaks_${GITLEAKS_VERSION}_checksums.txt"
           tar -xzf "gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -C bin gitleaks
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - run: go install github.com/rogpeppe/go-internal/cmd/testscript@v1.15.0
-      - run: testscript -e HOME -e REPO=$GITHUB_WORKSPACE tools/guardrailtest/secret.txtar tools/guardrailtest/nolint.txtar tools/guardrailtest/lint-baseline.txtar tools/guardrailtest/gofmt.txtar tools/guardrailtest/depguard.txtar tools/guardrailtest/spa.txtar tools/guardrailtest/claude-hook.txtar tools/guardrailtest/skill-refs.txtar
+      - run: go -C tools/guardrailtest test -count=1 -run '^(TestSecret|TestNoLint|TestLintBaseline|TestGoFmt|TestDepguard|TestSPA|TestClaudeHook|TestSkillRefs)$' .

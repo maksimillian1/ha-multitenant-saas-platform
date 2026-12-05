@@ -1,6 +1,0 @@
-# Verifies: guardrails AC-9
-# skill-refs: AGENTS.md has a Guardrails section, and the skills feature-clarify, feature-plan and feature-verify reference it.
-grep '^## Guardrails$' $REPO/AGENTS.md
-grep 'AGENTS.md`, section Guardrails' $REPO/.agents/skills/feature-clarify/SKILL.md
-grep 'AGENTS.md`, section Guardrails' $REPO/.agents/skills/feature-plan/SKILL.md
-grep 'AGENTS.md`, section Guardrails' $REPO/.agents/skills/feature-verify/SKILL.md
