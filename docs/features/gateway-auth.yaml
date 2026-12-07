@@ -6,7 +6,7 @@ code:
   - apps/gateway/auth/**
   - apps/gateway/tenantstate/**
   - apps/gateway/jwkssync/**
-  - prototype/k8s/apps/gateway/jwks-sync.yaml
+  - deploy/gateway/jwks-sync.yaml
   - prototype/e2e/zitadel_outage_test.go
 c4: [apiGateway]
 links:
@@ -132,7 +132,7 @@ comments:
   - at: apps/gateway/jwkssync/sync.go:merge
     text: "A key Zitadel stopped publishing is kept for one access token lifetime, so tokens it signed still verify."
     why: hidden rule
-  - at: prototype/k8s/apps/gateway/jwks-sync.yaml
+  - at: deploy/gateway/jwks-sync.yaml
     text: "Only this job may write zitadel-jwks; the gateway only reads it, so a compromised gateway cannot plant keys."
     why: why the RBAC is split
   - at: apps/exampleweb/auth/auth.go:LoginHandler, apps/admin/auth/auth.go:LoginHandler

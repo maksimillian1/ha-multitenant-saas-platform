@@ -2,7 +2,9 @@ feature: main-database
 title: The main PostgreSQL cluster, its pooler and the app roles' settings
 critical: false
 code:
+  - deploy/database/**
   - prototype/k8s/apps/database/**
+  - prototype/k8s/components/minio-backup/**
 c4: [postgres]
 links:
   issues: [HAMSP-59]
@@ -51,10 +53,10 @@ checklist:
     verified: [prototype/e2e/query_timeout_test.go:TestTenantQueryCutAfter30s]
 
 comments:
-  - at: prototype/k8s/apps/database/cluster.yaml:Pooler.parameters.query_timeout
+  - at: deploy/database/cluster.yaml:Pooler.parameters.query_timeout
     text: "# The tenant query limit (QS-12): only pooled connections get it, so admins and platform services on -rw do not."
     why: hidden invariant, the limit is deliberately not in PostgreSQL
-  - at: prototype/k8s/apps/database/cluster.yaml:postgresql.parameters.client_connection_check_interval
+  - at: deploy/database/cluster.yaml:postgresql.parameters.client_connection_check_interval
     text: "# PgBouncer's query_timeout only closes the connection; this makes the backend stop the query too."
     why: external behaviour of PgBouncer
 

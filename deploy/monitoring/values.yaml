@@ -1,0 +1,58 @@
+# Prometheus and Alertmanager, run by the Prometheus Operator. Only the
+# platform's own alert rules (rules/) and the targets they need; metrics of
+# every service, Strimzi, CNPG and the cluster itself are added with HAMSP-61.
+kube-prometheus-stack:
+  fullnameOverride: monitoring
+
+  defaultRules:
+    create: false
+  grafana:
+    enabled: false
+  kubeStateMetrics:
+    enabled: false
+  nodeExporter:
+    enabled: false
+  kubeApiServer:
+    enabled: false
+  kubelet:
+    enabled: false
+  kubeControllerManager:
+    enabled: false
+  coreDns:
+    enabled: false
+  kubeEtcd:
+    enabled: false
+  kubeScheduler:
+    enabled: false
+  kubeProxy:
+    enabled: false
+
+  prometheus:
+    prometheusSpec:
+      # Pick up every PrometheusRule and PodMonitor, not only those labelled
+      # with this release.
+      ruleSelectorNilUsesHelmValues: false
+      podMonitorSelectorNilUsesHelmValues: false
+      serviceMonitorSelectorNilUsesHelmValues: false
+      probeSelectorNilUsesHelmValues: false
+
+  alertmanager:
+    alertmanagerSpec:
+      # The route and receiver are alertmanager.yaml in this chart
+      # (templates/alertmanager-config.yaml), so promtool's sibling amtool can
+      # check the same file in CI.
+      useExistingSecret: true
+      configSecret: alertmanager-config
+      # The owner's Slack webhook URL, created by hand (prototype/README.md,
+      # "Alerts"). Optional: without it Alertmanager runs, shows the alerts in
+      # its UI and logs that it cannot send them.
+      volumes:
+        - name: slack
+          secret:
+            secretName: alert-slack
+            optional: true
+            defaultMode: 0440
+      volumeMounts:
+        - name: slack
+          mountPath: /etc/alertmanager/slack
+          readOnly: true

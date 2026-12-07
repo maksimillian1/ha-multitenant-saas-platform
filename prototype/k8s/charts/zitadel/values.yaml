@@ -1,0 +1,18 @@
+zitadel:
+  zitadel:
+    # Local prototype only. Exactly 32 bytes.
+    masterkey: devOnlyMasterkeyForKindPrototype
+    configmapConfig:
+      # Clients reach Zitadel as http://zitadel.localtest.me:30080 (the public
+      # Gateway). This is also the token issuer.
+      ExternalDomain: zitadel.localtest.me
+      ExternalPort: 30080
+      ExternalSecure: false
+    # Local prototype only. Admin matches prototype/k8s/apps/database/secrets.yaml.
+    secretConfig:
+      Database:
+        Postgres:
+          User:
+            Password: dev-zitadel
+          Admin:
+            Password: dev-postgres-superuser

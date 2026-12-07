@@ -1,0 +1,44 @@
+name: monitoring
+
+# Alert rules, Alertmanager's route and the monitoring chart
+# (deploy/monitoring, feature alerting).
+on:
+  pull_request:
+    paths:
+      - "deploy/monitoring/**"
+      - ".github/workflows/monitoring.yml"
+  push:
+    branches: [master]
+    paths:
+      - "deploy/monitoring/**"
+      - ".github/workflows/monitoring.yml"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: deploy/monitoring
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the alert rules
+        run: docker run --rm -v "$PWD/rules:/rules" -w /rules --entrypoint promtool prom/prometheus:v3.7.3 test rules *.rules.test.yaml
+      - name: Check Alertmanager's config
+        run: docker run --rm -v "$PWD:/w" -w /w --entrypoint amtool prom/alertmanager:v0.35.0 check-config alertmanager.yaml
+      - name: Every alert reaches the owner
+        run: |
+          for severity in page warning; do
+            docker run --rm -v "$PWD:/w" -w /w --entrypoint amtool prom/alertmanager:v0.35.0 \
+              config routes test --config.file=alertmanager.yaml --verify.receivers=owner \
+              alertname=ServiceAccountCredentialDrift severity="$severity"
+          done
+      - name: Every rules file becomes a PrometheusRule
+        # helm comes with the ubuntu-latest image.
+        run: |
+          helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+          helm dependency build
+          rendered=$(helm template monitoring . -n monitoring | grep -c '^kind: PrometheusRule$')
+          files=$(ls rules/*.rules.yaml | wc -l)
+          echo "PrometheusRule: $rendered, rules files: $files"
+          test "$rendered" -eq "$files"

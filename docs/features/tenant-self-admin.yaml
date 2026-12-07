@@ -6,6 +6,7 @@ links:
   issues: [HAMSP-57]
 code:
   - apps/exampleweb/**
+  - deploy/exampleweb/**
   - prototype/k8s/apps/exampleweb/**
   - prototype/e2e/tenant_admin_test.go
   - prototype/e2e/exampleweb_test.go

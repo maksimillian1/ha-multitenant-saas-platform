@@ -1,0 +1,84 @@
+# Plain HTTP on *.localtest.me:30080 (prototype/kind-config.yaml), which
+# resolves to 127.0.0.1, instead of the platform's domain.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  # Cilium runs the Gateway's Envoy in host network mode (create-cluster.sh),
+  # so the listener binds port 30080 on every node.
+  - target: {kind: Gateway, name: public, namespace: gateway}
+    patch: |-
+      - {op: replace, path: /spec/listeners/0/port, value: 30080}
+  - target: {kind: HTTPRoute, name: api, namespace: gateway}
+    patch: |-
+      - {op: replace, path: /spec/hostnames/0, value: api.localtest.me}
+  - target: {kind: HTTPRoute, name: admin, namespace: admin}
+    patch: |-
+      - {op: replace, path: /spec/hostnames/0, value: admin.localtest.me}
+  - target: {kind: HTTPRoute, name: exampleweb, namespace: exampleweb}
+    patch: |-
+      - {op: replace, path: /spec/hostnames/0, value: exampleweb.localtest.me}
+  - target: {kind: Deployment, name: api-gateway, namespace: gateway}
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: api-gateway}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: api-gateway
+                env:
+                  - {name: ISSUER, value: "http://zitadel.localtest.me:30080"}
+  - target: {kind: CronJob, name: jwks-sync, namespace: gateway}
+    patch: |-
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata: {name: jwks-sync}
+      spec:
+        jobTemplate:
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: jwks-sync
+                    env:
+                      - {name: ISSUER, value: "http://zitadel.localtest.me:30080"}
+  - target: {kind: Deployment, name: tenants, namespace: tenants}
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: tenants}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: tenants
+                env:
+                  - {name: ZITADEL_ISSUER, value: "http://zitadel.localtest.me:30080"}
+  - target: {kind: Deployment, name: admin, namespace: admin}
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: admin}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: admin
+                env:
+                  - {name: ISSUER, value: "http://zitadel.localtest.me:30080"}
+                  - {name: PUBLIC_URL, value: "http://admin.localtest.me:30080"}
+  - target: {kind: Deployment, name: exampleweb, namespace: exampleweb}
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: exampleweb}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: exampleweb
+                env:
+                  - {name: ISSUER, value: "http://zitadel.localtest.me:30080"}
+                  - {name: PUBLIC_URL, value: "http://exampleweb.localtest.me:30080"}
+                  - {name: CONSOLE_URL, value: "http://zitadel.localtest.me:30080/ui/console"}

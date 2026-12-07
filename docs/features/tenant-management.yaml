@@ -6,6 +6,7 @@ code:
   - apps/tenants/**
   - apps/admin/tenants/**
   - docs/contracts/tenants/**
+  - deploy/tenants/**
   - prototype/k8s/apps/tenants/**
   - .github/workflows/tenants.yml
 c4: [tenantMgmt, adminPortal, authService]

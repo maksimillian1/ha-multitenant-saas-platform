@@ -4,13 +4,13 @@ on:
   pull_request:
     paths:
       - "images/timescaledb/**"
-      - "prototype/k8s/apps/usage-db/cluster.yaml"
+      - "deploy/usage-db/cluster.yaml"
       - ".github/workflows/timescaledb.yml"
   push:
     branches: [master, HAMSP-23-platform-skeleton]
     paths:
       - "images/timescaledb/**"
-      - "prototype/k8s/apps/usage-db/cluster.yaml"
+      - "deploy/usage-db/cluster.yaml"
       - ".github/workflows/timescaledb.yml"
 
 env:
@@ -31,9 +31,9 @@ jobs:
           tag="$(arg TIMESCALEDB_VERSION)-$(arg PG_MAJOR)-$(arg DEBIAN_RELEASE)"
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           want="${IMAGE}:${tag}"
-          got=$(sed -nE 's/^ *reference: (.*timescaledb.*)$/\1/p' prototype/k8s/apps/usage-db/cluster.yaml)
+          got=$(sed -nE 's/^ *reference: (.*timescaledb.*)$/\1/p' deploy/usage-db/cluster.yaml)
           if [[ "${got}" != "${want}" ]]; then
-            echo "prototype/k8s/apps/usage-db/cluster.yaml references '${got}', the Dockerfile builds '${want}'"
+            echo "deploy/usage-db/cluster.yaml references '${got}', the Dockerfile builds '${want}'"
             exit 1
           fi
 

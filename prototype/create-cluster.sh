@@ -7,7 +7,7 @@ CLUSTER_NAME="cngp-demo"
 # Go services built locally and loaded into kind: apps/<name> → hamsp/<name>:dev.
 APPS=(exampleapp gateway usage admin tenants exampleweb)
 GATEWAY_API_VERSION="v1.4.1"  # the version Cilium 1.19 supports
-# ArgoCD deploys prototype/k8s/apps from GitHub at this revision. It must be pushed.
+# ArgoCD deploys prototype/k8s/apps and prototype/k8s/charts from GitHub at this revision. It must be pushed.
 GITOPS_REVISION="${GITOPS_REVISION:-$(git -C "${REPO_DIR}" rev-parse --abbrev-ref HEAD)}"
 
 # ── helpers ────────────────────────────────────────────────────────────────────
@@ -67,7 +67,7 @@ echo "Installing Gateway API CRDs ${GATEWAY_API_VERSION}..."
 kubectl apply --server-side -f \
   "https://github.com/kubernetes-sigs/gateway-api/releases/download/${GATEWAY_API_VERSION}/standard-install.yaml"
 
-# gatewayAPI.hostNetwork: the public Gateway (prototype/k8s/apps/gateway) binds
+# gatewayAPI.hostNetwork: the public Gateway (deploy/gateway) binds
 # its port on every node, which kind maps to localhost:30080.
 echo "Installing Cilium CNI v1.19.5..."
 helm repo add cilium https://helm.cilium.io/ 2>/dev/null || true

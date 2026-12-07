@@ -1,0 +1,92 @@
+# promtool test rules admin.rules.test.yaml (features admin-zitadel AC-16 and alerting).
+rule_files:
+  - admin.rules.yaml
+evaluation_interval: 1m
+tests:
+  # No finding: no alert.
+  - interval: 1m
+    input_series:
+      - series: up{job="admin", pod="admin-0"}
+        values: 1x30
+      - series: admin_service_account_credential_drift_findings{job="admin", pod="admin-0", account="admin-app"}
+        values: 0x30
+      - series: admin_service_account_credential_check_failed{job="admin", pod="admin-0", account="admin-app"}
+        values: 0x30
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: ServiceAccountCredentialDrift
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: ServiceAccountCredentialCheckFailing
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: AdminMetricsDown
+        exp_alerts: []
+  # A PAT appears at minute 10: the alert fires at once and resolves when the PAT is gone.
+  - interval: 1m
+    input_series:
+      - series: admin_service_account_credential_drift_findings{job="admin", pod="admin-0", account="iam-admin"}
+        values: 0x9 1x10 0x10
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: ServiceAccountCredentialDrift
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: ServiceAccountCredentialDrift
+        exp_alerts:
+          - exp_labels: {severity: page, account: iam-admin}
+            exp_annotations:
+              summary: Service account iam-admin has 1 credentials the admin app did not expect.
+              description: >-
+                Someone may hold a credential with instance-wide rights. The admin app logs each one as
+                service_account_credential_drift with its type and ID: kubectl -n admin logs deploy/admin | grep
+                service_account_credential_drift. Delete the credentials in Zitadel, or rerun
+                prototype/bootstrap-tenants.sh, which rotates the keys and deletes every PAT.
+      - eval_time: 25m
+        alertname: ServiceAccountCredentialDrift
+        exp_alerts: []
+  # The check fails from minute 5: a warning after 15 minutes, not before.
+  - interval: 1m
+    input_series:
+      - series: admin_service_account_credential_check_failed{job="admin", pod="admin-0", account="admin-app"}
+        values: 0x4 1x30
+    alert_rule_test:
+      - eval_time: 19m
+        alertname: ServiceAccountCredentialCheckFailing
+        exp_alerts: []
+      - eval_time: 21m
+        alertname: ServiceAccountCredentialCheckFailing
+        exp_alerts:
+          - exp_labels: {severity: warning, account: admin-app}
+            exp_annotations:
+              summary: The admin app cannot check the credentials of service account admin-app.
+              description: >-
+                The admin app logs the cause as service_account_credential_check_failed. Until a check
+                succeeds, ServiceAccountCredentialDrift keeps the last result and misses new credentials.
+  # The admin app is not scraped at all, or its target is down.
+  - interval: 1m
+    input_series:
+      - series: up{job="admin", instance="10.0.0.1:9090"}
+        values: 1x4 0x20
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: AdminMetricsDown
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: AdminMetricsDown
+        exp_alerts:
+          - exp_labels: {severity: page, job: admin, instance: "10.0.0.1:9090"}
+            exp_annotations: &down
+              summary: Prometheus has not scraped the admin app for 10 minutes.
+              description: >-
+                ServiceAccountCredentialDrift cannot fire while the admin app's metrics are missing. Check the
+                admin pod and its metrics port: kubectl -n admin get pods; kubectl -n monitoring port-forward
+                svc/monitoring-prometheus 9090, then Status → Targets.
+  - interval: 1m
+    input_series: []
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: AdminMetricsDown
+        exp_alerts:
+          - exp_labels: {severity: page, job: admin}
+            exp_annotations: *down

@@ -4,14 +4,14 @@ on:
   pull_request:
     paths:
       - "docs/contracts/usage-event/**"
-      - "prototype/k8s/apps/gateway/api-gateway.yaml"
+      - "deploy/gateway/api-gateway.yaml"
       - ".github/contract-check/**"
       - ".github/workflows/contracts.yml"
   push:
     branches: [master]
     paths:
       - "docs/contracts/usage-event/**"
-      - "prototype/k8s/apps/gateway/api-gateway.yaml"
+      - "deploy/gateway/api-gateway.yaml"
       - ".github/contract-check/**"
       - ".github/workflows/contracts.yml"
 

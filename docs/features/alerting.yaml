@@ -1,0 +1,41 @@
+feature: alerting
+title: Prometheus alert rules and one Alertmanager route to the owner, deployed by ArgoCD on kind
+critical: false
+code:
+  - deploy/monitoring/**
+  - prototype/k8s/charts/monitoring/**
+  - .github/workflows/monitoring.yml
+links:
+  issues: [HAMSP-89, HAMSP-61]
+requirements: [C-04, C-06]
+
+acceptance:
+  AC-1:
+    text: >-
+      ArgoCD deploys the Prometheus Operator, Prometheus and Alertmanager on kind from
+      deploy/monitoring. Prometheus loads every rules/*.rules.yaml file of that folder
+      as a PrometheusRule, and CI fails when a rules file is not rendered as one.
+    level: integration
+    planned: .github/workflows/monitoring.yml:check
+  AC-2:
+    text: >-
+      Every alert reaches one receiver, owner, which sends it to the owner's Slack channel through
+      the incoming webhook URL in the Secret monitoring/alert-slack, kept out of Git. Without that
+      Secret, Alertmanager still runs and shows the alerts. amtool checks the config and the route
+      in CI.
+    level: unit
+    planned: .github/workflows/monitoring.yml:check
+  AC-3:
+    text: >-
+      Prometheus scrapes the admin app's metrics listener on kind as job admin. AdminMetricsDown
+      fires when that target is down or missing for 10 minutes, since the drift alert cannot fire
+      without it.
+    level: unit
+    planned: deploy/monitoring/rules/admin.rules.test.yaml
+  AC-4:
+    text: >-
+      ServiceAccountCredentialDrift fires as soon as the admin app reports a credential drift
+      finding for an account and resolves when the finding is gone;
+      ServiceAccountCredentialCheckFailing fires after 15 minutes of failed checks.
+    level: unit
+    planned: deploy/monitoring/rules/admin.rules.test.yaml
