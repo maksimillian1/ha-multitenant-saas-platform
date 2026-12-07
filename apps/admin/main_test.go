@@ -16,6 +16,7 @@ import (
 	"github.com/maksimillian1/ha-multitenant-saas-platform/apps/admin/core"
 	"github.com/maksimillian1/ha-multitenant-saas-platform/apps/admin/health"
 	"github.com/maksimillian1/ha-multitenant-saas-platform/apps/admin/ui"
+	"github.com/maksimillian1/ha-multitenant-saas-platform/apps/admin/zitadel"
 )
 
 func TestRoutes(t *testing.T) {
@@ -55,6 +56,37 @@ func TestRoutes(t *testing.T) {
 		}
 		if tc.contentType != "" && rec.Header().Get("Content-Type") != tc.contentType {
 			t.Errorf("%s %s: Content-Type %q, want %q", tc.method, tc.target, rec.Header().Get("Content-Type"), tc.contentType)
+		}
+	}
+}
+
+// Verifies: admin-zitadel AC-16
+func TestMetricsOnlyOnTheMetricsListener(t *testing.T) {
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	authService := auth.NewService(nil, auth.NewCookies("0123456789abcdef0123456789abcdef"), "http://admin.test", "client", log)
+	public := routes(authService,
+		newAPIService(t.Context(), core.Config{ZitadelURL: "http://zitadel.test",
+			AdminRole: "super-admin", PublicURL: "http://admin.test"}, authService, testTokens("token"), http.DefaultClient, log),
+		ui.NewService(authService, log),
+		health.NewService())
+	metrics := metricsRoutes(&zitadel.DriftCheck{})
+
+	rec := httptest.NewRecorder()
+	public.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	if strings.Contains(rec.Body.String(), "admin_service_account_credential") {
+		t.Errorf("the public listener serves the metrics: %d %s", rec.Code, rec.Body)
+	}
+
+	rec = httptest.NewRecorder()
+	metrics.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "# TYPE admin_service_account_credential_drift_findings gauge") {
+		t.Errorf("GET /metrics on the metrics listener: %d %s", rec.Code, rec.Body)
+	}
+	for _, path := range []string{"/", "/api/me", "/healthz"} {
+		rec = httptest.NewRecorder()
+		metrics.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("GET %s on the metrics listener: %d, want 404", path, rec.Code)
 		}
 	}
 }

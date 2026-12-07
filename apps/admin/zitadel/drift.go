@@ -3,10 +3,10 @@ package zitadel
 import (
 	"context"
 	"log/slog"
+	"sync"
 	"time"
 )
 
-// An ERROR log line until alerts exist.
 const DriftEvent = "service_account_credential_drift"
 
 // Keys are issued for 30 days; an hour of slack covers the issuer's clock.
@@ -54,6 +54,32 @@ type DriftCheck struct {
 	Accounts []Account
 	Log      *slog.Logger
 	Now      func() time.Time
+
+	mu    sync.Mutex
+	state map[string]*accountState
+}
+
+type accountState struct {
+	findings int
+	checked  bool
+	failed   bool
+}
+
+func (d *DriftCheck) record(account string, findings int, failed bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.state == nil {
+		d.state = map[string]*accountState{}
+	}
+	s := d.state[account]
+	if s == nil {
+		s = &accountState{}
+		d.state[account] = s
+	}
+	s.failed = failed
+	if !failed {
+		s.findings, s.checked = findings, true
+	}
 }
 
 func (d *DriftCheck) Run(ctx context.Context) {
@@ -66,6 +92,7 @@ func (d *DriftCheck) Run(ctx context.Context) {
 			id, err := d.Client.UserIDByName(ctx, a.Name)
 			if err != nil || id == "" {
 				d.Log.WarnContext(ctx, "service_account_credential_check_failed", "account", a.Name, "err", errOrNotFound(err))
+				d.record(a.Name, 0, true)
 				continue
 			}
 			a.UserID = id
@@ -73,12 +100,15 @@ func (d *DriftCheck) Run(ctx context.Context) {
 		creds, err := d.Client.ListCredentials(ctx, a.UserID)
 		if err != nil {
 			d.Log.WarnContext(ctx, "service_account_credential_check_failed", "account", a.Name, "user_id", a.UserID, "err", err)
+			d.record(a.Name, 0, true)
 			continue
 		}
-		for _, f := range Drift(a, creds, now(), MaxKeyValidity) {
+		found := Drift(a, creds, now(), MaxKeyValidity)
+		for _, f := range found {
 			d.Log.ErrorContext(ctx, DriftEvent, "account", a.Name, "user_id", a.UserID,
 				"credential", f.Kind, "credential_id", f.ID, "reason", f.Reason)
 		}
+		d.record(a.Name, len(found), false)
 	}
 }
 
