@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - ../../../../deploy/gateway
   - kafka-auth.yaml
+  - routes.yaml
 components:
   - ../../components/kind-images
   - ../../components/localtest

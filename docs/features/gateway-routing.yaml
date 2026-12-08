@@ -1,10 +1,69 @@
 feature: gateway-routing
-title: API Gateway configuration, routing and health
-critical: false
+title: API Gateway configuration, routing by host from a route table, and health
+critical: true
 code:
   - apps/gateway/core/**
   - apps/gateway/health/**
+  - apps/gateway/routes/**
   - apps/gateway/main.go
+  - deploy/gateway/rbac.yaml
+  - prototype/k8s/apps/gateway/routes.yaml
+  - prototype/e2e/gateway_routing_test.go
 c4: [apiGateway]
 links:
-  issues: [HAMSP-23]
+  issues: [HAMSP-23, HAMSP-108]
+requirements: [C-04, QS-01]
+
+acceptance:
+  AC-1:
+    text: The gateway picks the upstream by the request's Host (port, case and a trailing dot ignored), then by the longest path prefix on a path boundary, and keeps the path unchanged; two apps on two hosts with the same paths reach each its own upstream.
+    level: unit
+    planned: apps/gateway/routes/routes_test.go:TestMatchByHostThenLongestPrefix
+  AC-2:
+    text: A host and prefix listed by two route ConfigMaps is left out of the table, so it gets 404; the other routes stay.
+    level: unit
+    planned: apps/gateway/routes/routes_test.go:TestHostClaimedTwiceIsDropped
+  AC-3:
+    text: The gateway lists the ConfigMaps labelled hamsp.io/gateway-routes=true in its namespace every 5 s and applies a change without a restart; it is not ready before the first list succeeds, and a failed list keeps the last table.
+    level: unit
+    planned: apps/gateway/routes/routes_test.go:TestLoaderAppliesChangesAndKeepsLastTableOnError
+  AC-4:
+    text: A request for a host without a route gets 404 after authentication and reaches no upstream; without a token it gets 401.
+    level: unit
+    planned: apps/gateway/proxy/proxy_test.go:TestUnknownHostGets404AndReachesNoUpstream
+  AC-5:
+    text: On kind, two apps on two hosts added by a route ConfigMap are reached through the public Gateway without a gateway restart, a host without a route gets 404, the routes disappear when the ConfigMap is deleted, and ExampleApp's /items on the API host keeps working.
+    level: e2e
+    planned: prototype/e2e/gateway_routing_test.go:TestGatewayRoutesAppsByHostFromConfigMaps
+  AC-6:
+    text: The gateway's ServiceAccount may only list ConfigMaps in the gateway namespace; it may not change them or read Secrets.
+    level: e2e
+    planned: prototype/e2e/gateway_routing_test.go:TestGatewayMayOnlyListConfigMaps
+
+checklist:
+  T-01:
+    planned: "applies — the same path on two hosts reaches only its own app, with the caller's tenant (AC-1, AC-5)"
+  T-04:
+    planned: "applies — the gateway's ServiceAccount may only list ConfigMaps (AC-6); apps cannot write routes, since route ConfigMaps live in the gateway namespace"
+  T-12:
+    planned: "applies — canaries: AC-4 fails when an unknown host falls back to another host's routes; AC-2 fails when the first ConfigMap wins a conflict; AC-3 fails when a failed list empties the table"
+
+comments:
+  - at: apps/gateway/routes/routes.go:package
+    text: "// Package routes holds the gateway's route table: host and path prefix to an upstream, read from labelled ConfigMaps the platform renders (ADR-0013)."
+    why: where the table comes from is not visible in the package
+  - at: apps/gateway/routes/routes.go:Parse
+    text: "// Parse builds a table from route lists keyed by their ConfigMap. A bad entry is left out; a host and prefix listed by two ConfigMaps is left out of both."
+    why: the conflict rule is a security decision, not visible from the signature
+  - at: apps/gateway/routes/loader.go:Table
+    text: "// Table is nil, and routes nothing, until the first list succeeds."
+    why: edge case a caller must handle
+  - at: apps/gateway/routes/loader.go:Load
+    text: "// Load keeps the last table when the list fails."
+    why: failure behaviour
+  - at: prototype/k8s/apps/gateway/routes.yaml
+    text: "# The API Gateway reads its route table from every ConfigMap in this namespace labelled hamsp.io/gateway-routes=true (apps/gateway/routes). A business app's routes come from the app registry, never from the app's own chart."
+    why: a reader would otherwise add routes to an app chart
+  - at: prototype/k8s/apps/gateway/routes.yaml:routes.json
+    text: "# exampleweb calls the gateway by its Service name, so that host needs the route too."
+    why: the second host looks like a duplicate to remove

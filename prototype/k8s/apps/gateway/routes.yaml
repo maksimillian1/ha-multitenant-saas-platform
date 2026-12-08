@@ -1,0 +1,15 @@
+# The API Gateway reads its route table from every ConfigMap in this namespace
+# labelled hamsp.io/gateway-routes=true (apps/gateway/routes). A business app's
+# routes come from the app registry, never from the app's own chart.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-routes-platform
+  namespace: gateway
+  labels:
+    hamsp.io/gateway-routes: "true"
+data:
+  # exampleweb calls the gateway by its Service name, so that host needs the route too.
+  routes.json: |
+    [{"host": "api.localtest.me", "prefix": "/items", "upstream": "http://exampleapp.exampleapp.svc:8080"},
+     {"host": "api-gateway.gateway.svc", "prefix": "/items", "upstream": "http://exampleapp.exampleapp.svc:8080"}]

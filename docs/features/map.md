@@ -15,13 +15,14 @@ Each feature's stage and the gates behind it ([Feature stages](../process/featur
 | [`exampleapp`](exampleapp.yaml) | — |  |  |  |  |  |  |  |  | — | HAMSP-23, HAMSP-59 |
 | [`exampleapp-store`](exampleapp-store.yaml) **critical** | — |  |  |  |  |  |  |  |  | — | HAMSP-23 |
 | [`feature-map`](feature-map.yaml) | alpha | n/a | ✓ (owner) | n/a | ✓ basic | n/a |  | ✓ (owner) |  | 2026-11-07 ready for alpha | HAMSP-45 |
-| [`gateway-auth`](gateway-auth.yaml) **critical** | alpha | n/a | ✓ | n/a | ✓ basic | ✓ |  | ✓ (owner) |  | 2026-11-25 ready for alpha | HAMSP-23, HAMSP-24, HAMSP-52, HAMSP-60 |
-| [`gateway-routing`](gateway-routing.yaml) | — |  |  |  |  |  |  |  |  | — | HAMSP-23 |
-| [`gateway-tenant-header`](gateway-tenant-header.yaml) **critical** | — |  |  |  |  |  |  |  |  | — | HAMSP-23, HAMSP-59 |
+| [`gateway-auth`](gateway-auth.yaml) **critical** | alpha | n/a | ✓ | n/a | ✓ basic | ✓ |  | ✓ (owner) |  | 2026-11-25 ready for alpha | HAMSP-23, HAMSP-24, HAMSP-52, HAMSP-60, HAMSP-107 |
+| [`gateway-routing`](gateway-routing.yaml) **critical** | — |  |  |  |  |  |  |  |  | — | HAMSP-23, HAMSP-108 |
+| [`gateway-tenant-header`](gateway-tenant-header.yaml) **critical** | — |  |  |  |  |  |  |  |  | — | HAMSP-23, HAMSP-59, HAMSP-107, HAMSP-108 |
 | [`gateway-usage-reporting`](gateway-usage-reporting.yaml) | — |  |  |  |  |  |  |  |  | — | HAMSP-23 |
 | [`guardrails`](guardrails.yaml) | alpha | n/a | ✓ | n/a | ✓ basic | ✓ |  | ✓ (owner) |  | 2026-12-05 ready for alpha | HAMSP-40, HAMSP-46, HAMSP-124 |
 | [`kafka-client-auth`](kafka-client-auth.yaml) **critical** | alpha | n/a | ✓ | n/a | ✓ basic | ? |  | ✓ (owner) |  | 2026-11-18 ready for alpha | HAMSP-31 |
-| [`main-database`](main-database.yaml) | — | n/a | ✓ | n/a | ✓ basic | ✓ |  | ? (owner) |  | 2026-11-25 not-ready for alpha | HAMSP-59 |
+| [`kantor-oidc`](kantor-oidc.yaml) | — |  |  |  |  |  |  |  |  | — | HAMSP-105, HAMSP-118 |
+| [`main-database`](main-database.yaml) | — | n/a | ✓ | n/a | ✓ basic | ✓ |  | ? (owner) |  | 2026-11-25 not-ready for alpha | HAMSP-59, HAMSP-117 |
 | [`network-policies`](network-policies.yaml) **critical** | — |  |  |  |  |  |  |  |  | — | HAMSP-23 |
 | [`observability`](observability.yaml) | stable | n/a | ✓ | n/a | ✓ full | n/a | ✓ (owner) | ✓ (owner) | ✓ (owner) | 2026-12-08 ready for stable | HAMSP-89, HAMSP-61, HAMSP-125 |
 | [`tenant-management`](tenant-management.yaml) **critical** | alpha | n/a | ✓ | ✓ | ✓ basic | ✓ |  | ✓ (owner) |  | 2026-11-25 ready for alpha | HAMSP-51, HAMSP-6, HAMSP-52, HAMSP-58 |
