@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Test the alert rules
-        run: docker run --rm -v "$PWD/rules:/rules" -w /rules --entrypoint promtool prom/prometheus:v3.7.3 test rules *.rules.test.yaml
+        run: docker run --rm -v "$PWD:/w" -w /w --entrypoint promtool prom/prometheus:v3.7.3 test rules rules/*.rules.test.yaml
       - name: Check Alertmanager's config
         run: docker run --rm -v "$PWD:/w" -w /w --entrypoint amtool prom/alertmanager:v0.35.0 check-config alertmanager.yaml
       - name: Every alert reaches the owner
