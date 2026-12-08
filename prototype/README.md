@@ -206,7 +206,7 @@ Create a Slack app at https://api.slack.com/apps with only the `incoming-webhook
 ./prototype/slack-secrets.sh
 ```
 
-A variable in the environment wins over `.env`. The delivery test (`.github/monitoring/slack-delivery.sh`) sends a test alert through Alertmanager to `#alerts-test` and checks that Slack accepted the firing and the resolved message. CI runs it daily with the repository secret `ALERT_SLACK_TEST_WEBHOOK_URL` (`.github/workflows/monitoring-slack.yml`); locally it reads `.env`:
+A variable in the environment wins over `.env`. The delivery test (`.github/monitoring/slack-delivery.sh`) sends a test alert through Alertmanager to `#alerts-test` and checks that Slack accepted the firing and the resolved message. Every CI run ends with it (`.github/workflows/ci-report.yml`): it waits for the other workflows of the commit and sends their job results as the test alert, using the repository secret `ALERT_SLACK_TEST_WEBHOOK_URL`. Locally it reads `.env`:
 
 ```bash
 .github/monitoring/slack-delivery.sh

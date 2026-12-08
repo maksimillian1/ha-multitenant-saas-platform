@@ -8,6 +8,8 @@ if [ -z "${ALERT_SLACK_TEST_WEBHOOK_URL:-}" ] && [ -f .env ]; then
 fi
 : "${ALERT_SLACK_TEST_WEBHOOK_URL:?ALERT_SLACK_TEST_WEBHOOK_URL is not set, in the environment or in .env}"
 test_id=${TEST_ID:-local-$(date +%s)}
+summary=${ALERT_SUMMARY:-Test: Slack delivery ($test_id)}
+description=${ALERT_DESCRIPTION:-Sent by .github/monitoring/slack-delivery.sh to check that Alertmanager reaches Slack.}
 image=prom/alertmanager:v0.35.0
 name=slack-delivery-$test_id
 url=http://localhost:9093
@@ -36,13 +38,11 @@ failed() {
   curl -sf "$url/metrics" | awk 'index($1, "alertmanager_notifications_failed_total{integration=\"slack\"") == 1 { n += $2 } END { print n + 0 }'
 }
 post() {
-  curl -sf -X POST -H 'Content-Type: application/json' "$url/api/v2/alerts" -d "[{
-    \"labels\": {\"alertname\": \"SlackDeliveryTest\", \"severity\": \"warning\", \"test_id\": \"$test_id\"},
-    \"annotations\": {
-      \"summary\": \"Test: Slack delivery ($test_id)\",
-      \"description\": \"Sent by .github/workflows/monitoring-slack.yml to check that Alertmanager reaches Slack.\"
-    }$1
-  }]" >/dev/null
+  jq -n --arg id "$test_id" --arg summary "$summary" --arg description "$1" --arg ends "${2:-}" '[{
+    labels: {alertname: "SlackDeliveryTest", severity: "warning", test_id: $id},
+    annotations: {summary: $summary, description: $description}
+  } + (if $ends == "" then {} else {endsAt: $ends} end)]' |
+    curl -sf -X POST -H 'Content-Type: application/json' "$url/api/v2/alerts" --data-binary @- >/dev/null
 }
 wait_sent() {
   local want=$1 deadline=$((SECONDS + $2))
@@ -57,11 +57,11 @@ wait_sent() {
 }
 
 base=$(sent)
-post ''
+post "$description"
 wait_sent $((base + 1)) 120
 echo "firing: Slack answered 200"
 
-post ", \"endsAt\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\""
+post "Slack delivery test: the firing message was delivered." "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 wait_sent $((base + 2)) 420
 echo "resolved: Slack answered 200"
 

@@ -5,7 +5,7 @@ code:
   - deploy/monitoring/**
   - prototype/k8s/charts/monitoring/**
   - .github/workflows/monitoring.yml
-  - .github/workflows/monitoring-slack.yml
+  - .github/workflows/ci-report.yml
   - .github/monitoring/**
   - prototype/slack-secrets.sh
   - .env.example
@@ -45,13 +45,15 @@ acceptance:
     planned: deploy/monitoring/rules/admin.rules.test.yaml:tests
   AC-5:
     text: >-
-      A test alert sent to Alertmanager running the alertmanager.yaml of deploy/monitoring reaches
-      Slack: Slack answers 200 to both the firing and the resolved notification, so
-      alertmanager_notifications_total{integration="slack"} grows by 2 and
-      alertmanager_notifications_failed_total{integration="slack"} does not grow. The test posts to
-      a separate test channel, runs daily and on demand, and does not block pull requests.
+      Every CI run (a pull request from this repository or a push to master) ends with a test alert
+      sent to Alertmanager running the alertmanager.yaml of deploy/monitoring, after the other
+      workflows of the commit finish. Slack answers 200 to both the firing and the resolved
+      notification, so alertmanager_notifications_total{integration="slack"} grows by 2 and
+      alertmanager_notifications_failed_total{integration="slack"} does not grow; otherwise the run
+      fails. The firing message lists the result of every CI job of the commit. The test posts to a
+      separate test channel.
     level: integration
-    planned: .github/workflows/monitoring-slack.yml:delivery
+    planned: .github/workflows/ci-report.yml:slack
 
 checklist:
   T-01:
