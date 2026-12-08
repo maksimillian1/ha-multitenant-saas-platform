@@ -31,4 +31,8 @@ Rules for services:
 * Put the tenant into every database transaction with `set_config('app.current_tenant_id', <tenant>, true)` (the same as `SET LOCAL`), so RLS limits every query to that tenant (ADR-0002).
 * Answer 404, not 403, for a record of another tenant, so record IDs of other tenants cannot be probed (QS-01).
 
+## Routing
+
+The Gateway picks the service by the request's `Host`, then by the longest path prefix, and passes the path on unchanged. The route table is the union of the ConfigMaps labelled `hamsp.io/gateway-routes=true` in the `gateway` namespace, each with a JSON list of `{host, prefix, upstream}` under `routes.json`. A business app's ConfigMap is rendered from the app registry, so apps cannot write routes. A host without a route gets 404; a host and prefix listed in two ConfigMaps is left out and gets 404 too.
+
 The headers are safe to trust only because a `CiliumNetworkPolicy` lets nothing but the Gateway's pods (`app.kubernetes.io/name: api-gateway` in namespace `gateway`) reach the service. Every service that trusts `x-tenant-id` needs such a policy.

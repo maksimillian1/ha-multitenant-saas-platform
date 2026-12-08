@@ -6,7 +6,7 @@ code:
   - docs/contracts/gateway-headers.md
 c4: [apiGateway]
 links:
-  issues: [HAMSP-23, HAMSP-59, HAMSP-107]
+  issues: [HAMSP-23, HAMSP-59, HAMSP-107, HAMSP-108]
 requirements: [QS-12]
 
 acceptance:
@@ -18,6 +18,10 @@ acceptance:
     text: The service behind the gateway gets exactly one x-user-id, the sub of the validated token; every x-user-* header sent by the client is dropped, and listing x-user-id in Connection does not remove it.
     level: unit
     planned: apps/gateway/proxy/proxy_test.go:TestUserHeaderComesFromTokenOnly
+  AC-3:
+    text: On kind, an app behind the gateway gets x-user-id equal to the token's sub and x-tenant-id equal to the token's organization, whatever x-user-id and x-tenant-id the client sent.
+    level: e2e
+    planned: prototype/e2e/gateway_routing_test.go:TestGatewayRoutesAppsByHostFromConfigMaps
 
 checklist:
   T-01:

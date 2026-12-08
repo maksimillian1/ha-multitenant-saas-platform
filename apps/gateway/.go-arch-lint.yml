@@ -10,6 +10,7 @@ components:
   main:   { in: . }
   auth:   { in: auth }
   proxy:  { in: proxy }
+  routes: { in: routes }
   usage:  { in: usage }
   health: { in: health }
   tenantstate: { in: tenantstate }
@@ -17,6 +18,6 @@ components:
   core:   { in: core }
 deps:
   main:  { anyProjectDeps: true }
-  proxy: { mayDependOn: [auth, core] }
+  proxy: { mayDependOn: [auth, core, routes] }
   usage: { mayDependOn: [core] }
   jwkssync: { mayDependOn: [auth] }
