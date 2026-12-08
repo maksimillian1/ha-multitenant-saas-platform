@@ -2,7 +2,11 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-: "${ALERT_SLACK_TEST_WEBHOOK_URL:?ALERT_SLACK_TEST_WEBHOOK_URL is not set}"
+if [ -z "${ALERT_SLACK_TEST_WEBHOOK_URL:-}" ] && [ -f prototype/.env ]; then
+  ALERT_SLACK_TEST_WEBHOOK_URL=$(sed -n -E 's/^[[:space:]]*(export[[:space:]]+)?ALERT_SLACK_TEST_WEBHOOK_URL[[:space:]]*=[[:space:]]*//p' prototype/.env |
+    tail -n 1 | tr -d '\r' | sed -E "s/^\"(.*)\"\$/\\1/; s/^'(.*)'\$/\\1/")
+fi
+: "${ALERT_SLACK_TEST_WEBHOOK_URL:?ALERT_SLACK_TEST_WEBHOOK_URL is not set, in the environment or in prototype/.env}"
 test_id=${TEST_ID:-local-$(date +%s)}
 image=prom/alertmanager:v0.35.0
 name=slack-delivery-$test_id

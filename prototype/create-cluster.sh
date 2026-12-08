@@ -133,6 +133,7 @@ done
 # keeps it in prototype/.kafka-ca/ and loads it as Secrets before ArgoCD
 # creates the Kafka cluster.
 "${SCRIPT_DIR}/kafka-ca.sh"
+"${SCRIPT_DIR}/slack-secrets.sh"
 
 # ── 6. apply GitOps ApplicationSet ────────────────────────────────────────────
 # CNPG, MinIO, the Postgres cluster, Zitadel, ExampleApp, the API Gateway,
