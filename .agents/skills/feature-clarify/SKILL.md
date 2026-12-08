@@ -12,7 +12,7 @@ Input: an issue ID (`HAMSP-N`) or a feature slug. If neither is given, ask for o
 ## 1. Load context (read only what you need)
 
 1. The issue: description and comments (Linear MCP: `get_issue`, `list_comments`).
-2. The feature file. Find it by the slug, or by the issue ID under `links.issues` in `docs/features/*.yaml`. If there is none, this is a new feature: propose a slug (kebab-case, naming the capability, not the issue, such as `tenant-suspend`) and confirm it with the user. If the issue works on an existing feature, its new ACs are added to that file.
+2. The feature file. Given a slug, open that file. Given an issue, look for its feature in the order of `docs/features/README.md`, "What counts as a feature": its ID under `links.issues`, the feature of its parent and sibling sub-issues (Linear `parentId`), the features whose `code` matches the files the issue will change. If the issue works on an existing feature, its new ACs are added to that file. If nothing matches, do not assume a new feature: the first question asks the owner whether this is a new feature (propose a kebab-case slug naming the capability, not the issue, such as `tenant-suspend`, and check it against "What counts as a feature") or new ACs in one of the two or three nearest features, each with one line on why it may not fit.
 3. `docs/index.md`. Use it to pick the affected subsystem files in `docs/architecture/`, `docs/contracts/` and `docs/ops/`. Read only those.
 4. `docs/architecture/requirements.md`: find the FR, QS and C items the feature touches.
 5. The ADRs in `docs/adr/` that the issue or the subsystem files reference. An **Accepted** ADR overrides every other doc. A **Proposed** ADR is input, not law.

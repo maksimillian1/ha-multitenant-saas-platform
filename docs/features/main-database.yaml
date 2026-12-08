@@ -2,7 +2,9 @@ feature: main-database
 title: The main PostgreSQL cluster, its pooler and the app roles' settings
 critical: false
 code:
+  - deploy/database/**
   - prototype/k8s/apps/database/**
+  - prototype/k8s/components/minio-backup/**
 c4: [postgres]
 links:
   issues: [HAMSP-59, HAMSP-117]
@@ -67,19 +69,19 @@ checklist:
     verified: [prototype/e2e/query_timeout_test.go:TestTenantQueryCutAfter30s]
 
 comments:
-  - at: prototype/k8s/apps/database/cluster.yaml:Pooler.parameters.query_timeout
+  - at: deploy/database/cluster.yaml:Pooler.parameters.query_timeout
     text: "# The tenant query limit (QS-12): only pooled connections get it, so admins and platform services on -rw do not."
     why: hidden invariant, the limit is deliberately not in PostgreSQL
-  - at: prototype/k8s/apps/database/cluster.yaml:postgresql.parameters.client_connection_check_interval
+  - at: deploy/database/cluster.yaml:postgresql.parameters.client_connection_check_interval
     text: "# PgBouncer's query_timeout only closes the connection; this makes the backend stop the query too."
     why: external behaviour of PgBouncer
-  - at: prototype/k8s/apps/database/cluster.yaml:managed.roles.kantor_app
+  - at: deploy/database/cluster.yaml:managed.roles.kantor_app
     text: "# KANTOR's migrations grant table rights to kantor_app only if it exists, so it must exist before they run."
     why: ordering dependency on the app's migrations
-  - at: prototype/k8s/apps/database/cluster.yaml:Pooler.parameters.max_prepared_statements
+  - at: deploy/database/cluster.yaml:Pooler.parameters.max_prepared_statements
     text: "# pgx caches prepared statements per connection; PgBouncer re-prepares them on whichever server connection it picks."
     why: external behaviour of pgx and PgBouncer
-  - at: prototype/k8s/apps/database/cluster.yaml:Pooler.parameters.idle_transaction_timeout
+  - at: deploy/database/cluster.yaml:Pooler.parameters.idle_transaction_timeout
     text: "# Closes a client that holds a transaction open without a query, so it cannot pin a server connection."
     why: reason for the limit
 

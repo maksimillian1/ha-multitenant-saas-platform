@@ -8,7 +8,7 @@
 # human test users, super-admin, viewer and regular-user (no role), and writes
 # the app's client to the Secret admin/admin-oidc. It also creates the app's
 # service account admin-app with the instance roles IAM_ORG_MANAGER and
-# IAM_BRANDING_MANAGER (our role, prototype/k8s/apps/zitadel/values.yaml),
+# IAM_BRANDING_MANAGER (our role, deploy/zitadel/values.yaml),
 # which the app uses to manage organizations, users, role assignments and
 # branding, and writes its JWT profile key to
 # the Secret admin/admin-zitadel (key.json). Writes the credentials to
@@ -174,7 +174,7 @@ else
 fi
 
 # The API Gateway reads the audience and the Zitadel admin organization from
-# this ConfigMap (k8s/apps/gateway).
+# this ConfigMap (deploy/gateway).
 zitadel_admin_org=$(zitadel GET /management/v1/orgs/me | jq -r '.org.id')
 wait_for "API Gateway Deployment (ArgoCD)" 60 kubectl -n gateway get deployment api-gateway
 current=$(kubectl -n gateway get configmap api-gateway-audience \
@@ -387,7 +387,7 @@ if [[ -n "${old_id}" ]]; then
 fi
 
 # The admin app reads its client and session key from admin-oidc and its
-# service account's key from admin-zitadel (k8s/apps/admin). A new session
+# service account's key from admin-zitadel (deploy/admin). A new session
 # key signs everyone out, which is fine for test users.
 kubectl create namespace admin --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 kubectl -n admin create secret generic admin-oidc \

@@ -1,0 +1,15 @@
+route:
+  receiver: owner
+  group_by: [alertname, account]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 12h
+receivers:
+  - name: owner
+    slack_configs:
+      - api_url_file: /etc/alertmanager/slack/webhook_url
+        send_resolved: true
+        text: |-
+          {{ range .Alerts }}*{{ .Annotations.summary }}*
+          {{ .Annotations.description }}
+          {{ end }}

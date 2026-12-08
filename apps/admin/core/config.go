@@ -7,6 +7,7 @@ import (
 
 type Config struct {
 	ListenAddr     string
+	MetricsAddr    string
 	Issuer         string
 	IssuerDialAddr string
 	ClientID       string
@@ -36,6 +37,7 @@ func GetEnv(key, defaultVal string) string {
 func LoadConfig() Config {
 	return Config{
 		ListenAddr:     GetEnv("LISTEN_ADDR", ":8080"),
+		MetricsAddr:    GetEnv("METRICS_ADDR", ":9090"),
 		Issuer:         GetEnv("ISSUER", ""),
 		IssuerDialAddr: GetEnv("ISSUER_DIAL_ADDR", ""),
 		ClientID:       GetEnv("CLIENT_ID", ""),

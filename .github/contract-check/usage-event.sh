@@ -74,7 +74,7 @@ for ch in $(jq -r 'keys[]' "$manifest"); do
 done
 
 # 4. The gateway's configured endpoint is a version it declares.
-url_version=$(sed -n 's#.*usage-writeapi\.usage\.svc:8080/\(v[0-9]*\)/events.*#\1#p' prototype/k8s/apps/gateway/api-gateway.yaml)
+url_version=$(sed -n 's#.*usage-writeapi\.usage\.svc:8080/\(v[0-9]*\)/events.*#\1#p' deploy/gateway/api-gateway.yaml)
 if ! jq -e --arg v "$url_version" '.http.participants.gateway.produces | index($v)' "$manifest" >/dev/null; then
   failed "the gateway's USAGE_URL calls ${url_version:-no version}, which gateway does not produce in participants.json"
 fi

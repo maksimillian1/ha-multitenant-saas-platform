@@ -6,6 +6,7 @@ code:
   - apps/gateway/health/**
   - apps/gateway/routes/**
   - apps/gateway/main.go
+  - deploy/gateway/rbac.yaml
   - prototype/k8s/apps/gateway/routes.yaml
   - prototype/e2e/gateway_routing_test.go
 c4: [apiGateway]

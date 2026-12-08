@@ -47,9 +47,9 @@ The Deployment view (namespaces, node pools, Karpenter, KEDA, Cilium) is not dra
 <h2 id="directory-structure">Repository Structure</h2>
 
 * `/docs` - Documentation: requirements, C4 model, ADRs (`/docs/adr`), subsystem notes, the development process (`/docs/process`) and the state of each feature (`/docs/features`).
-* `/tools` - Repository tooling: `tools/featuremap` generates the feature map.
-* `/prototype` - Local kind cluster with GitOps manifests (ArgoCD ApplicationSet, CloudNativePG, MinIO).
+* `/tools` - Development tooling that is not deployed: generators, repository checks and test harnesses, run locally and in CI.
+* `/prototype` - Local kind cluster: the scripts that create it, its ArgoCD ApplicationSets, kustomize overlays and chart values for kind (dev Secrets, `*.localtest.me` hosts, MinIO), e2e tests and benchmarks.
 * `/apps` - Go services: `apps/gateway` (API Gateway, ADR-0004), `apps/usage` (UsageWriteAPI and Usage Writer), `apps/exampleapp` (the minimal per-tenant test service) and `apps/admin` (the super admin app, a Go BFF with a React SPA, ADR-0009).
 * `/images` - Container images that are not Go services: `images/timescaledb`, the TimescaleDB extension image of the usage cluster (ADR-0008). It holds Timescale License (TSL) binaries; see [Data Tier](architecture/data-tier.md).
 * `/terraform` - Infrastructure as Code for AWS EKS, Karpenter and core cloud dependencies. Empty for now.
-* `/deploy` - Empty for now.
+* `/deploy` - What ArgoCD deploys on any cluster, one directory per Application: kustomize bases and Helm charts without environment values. kind runs them through `prototype/k8s`.

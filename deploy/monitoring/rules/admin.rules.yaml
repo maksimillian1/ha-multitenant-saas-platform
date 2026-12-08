@@ -1,0 +1,35 @@
+groups:
+  - name: admin
+    rules:
+      - alert: ServiceAccountCredentialDrift
+        expr: max by (account) (admin_service_account_credential_drift_findings) > 0
+        labels:
+          severity: page
+        annotations:
+          summary: Service account {{ $labels.account }} has {{ $value }} credentials the admin app did not expect.
+          description: >-
+            Someone may hold a credential with instance-wide rights. The admin app logs each one as
+            service_account_credential_drift with its type and ID: kubectl -n admin logs deploy/admin | grep
+            service_account_credential_drift. Delete the credentials in Zitadel, or rerun
+            prototype/bootstrap-tenants.sh, which rotates the keys and deletes every PAT.
+      - alert: ServiceAccountCredentialCheckFailing
+        expr: max by (account) (admin_service_account_credential_check_failed) == 1
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: The admin app cannot check the credentials of service account {{ $labels.account }}.
+          description: >-
+            The admin app logs the cause as service_account_credential_check_failed. Until a check
+            succeeds, ServiceAccountCredentialDrift keeps the last result and misses new credentials.
+      - alert: AdminMetricsDown
+        expr: up{job="admin"} == 0 or absent(up{job="admin"})
+        for: 10m
+        labels:
+          severity: page
+        annotations:
+          summary: Prometheus has not scraped the admin app for 10 minutes.
+          description: >-
+            ServiceAccountCredentialDrift cannot fire while the admin app's metrics are missing. Check the
+            admin pod and its metrics port: kubectl -n admin get pods; kubectl -n monitoring port-forward
+            svc/monitoring-prometheus 9090, then Status → Targets.

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: alertmanager-config
+type: Opaque
+data:
+  alertmanager.yaml: {{ .Files.Get "alertmanager.yaml" | b64enc }}

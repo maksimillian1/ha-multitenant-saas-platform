@@ -1,0 +1,17 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: admin
+spec:
+  namespaceSelector:
+    matchNames: [admin]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: admin
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+      relabelings:
+        - targetLabel: job
+          replacement: admin
