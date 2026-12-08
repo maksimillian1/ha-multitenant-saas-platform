@@ -1,12 +1,12 @@
 feature: gateway-tenant-header
-title: The x-tenant-id header the API Gateway sets for services behind it
+title: The x-tenant-id and x-user-id headers the API Gateway sets for services behind it
 critical: true
 code:
   - apps/gateway/proxy/**
   - docs/contracts/gateway-headers.md
 c4: [apiGateway]
 links:
-  issues: [HAMSP-23, HAMSP-59]
+  issues: [HAMSP-23, HAMSP-59, HAMSP-107, HAMSP-108]
 requirements: [QS-12]
 
 acceptance:
@@ -14,6 +14,22 @@ acceptance:
     text: The gateway waits for an upstream answer longer than the pooler's 30 s limit, so the app's 504 reaches the client instead of the gateway's 502.
     level: unit
     planned: apps/gateway/proxy/proxy_test.go:TestUpstreamTimeoutOutlastsQueryLimit
+  AC-2:
+    text: The service behind the gateway gets exactly one x-user-id, the sub of the validated token; every x-user-* header sent by the client is dropped, and listing x-user-id in Connection does not remove it.
+    level: unit
+    planned: apps/gateway/proxy/proxy_test.go:TestUserHeaderComesFromTokenOnly
+  AC-3:
+    text: On kind, an app behind the gateway gets x-user-id equal to the token's sub and x-tenant-id equal to the token's organization, whatever x-user-id and x-tenant-id the client sent.
+    level: e2e
+    planned: prototype/e2e/gateway_routing_test.go:TestGatewayRoutesAppsByHostFromConfigMaps
+
+checklist:
+  T-01:
+    planned: "applies — a client's x-user-id of another user never reaches the service; it gets only the token's sub (AC-2)"
+  T-04:
+    planned: "applies — x-user-roles and x-user-email sent by the client are dropped, so a client cannot grant itself a role through a header (AC-2)"
+  T-12:
+    planned: "applies — canaries: AC-2 fails when the client's x-user-* headers are kept, and when x-user-id is set before hop-by-hop headers are removed"
 
 comments:
   - at: apps/gateway/proxy/proxy.go:UpstreamTimeout
