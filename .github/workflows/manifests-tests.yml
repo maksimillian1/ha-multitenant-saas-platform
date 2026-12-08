@@ -25,11 +25,17 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
-      - name: Every kind overlay builds
+      - name: Every kind app builds
         run: |
           for app in prototype/k8s/apps/*/; do
-            echo "kustomize $app"
-            kubectl kustomize "$app" >/dev/null
+            if [ -f "$app/Chart.yaml" ]; then
+              echo "helm $app"
+              helm dependency build "$app" >/dev/null
+              helm template "$(basename "$app")" "$app" >/dev/null
+            else
+              echo "kustomize $app"
+              kubectl kustomize "$app" >/dev/null
+            fi
           done
       - name: Every chart renders with its kind values
         run: |
