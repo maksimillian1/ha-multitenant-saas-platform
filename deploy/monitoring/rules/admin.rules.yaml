@@ -1,5 +1,5 @@
 # Alert rules of the admin app's service account credential check (features
-# admin-zitadel AC-16 and alerting). promtool tests them: admin.rules.test.yaml.
+# admin-zitadel AC-16 and observability). promtool tests them: admin.rules.test.yaml.
 groups:
   - name: admin
     rules:

@@ -1,4 +1,4 @@
-# promtool test rules admin.rules.test.yaml (features admin-zitadel AC-16 and alerting).
+# promtool test rules admin.rules.test.yaml (features admin-zitadel AC-16 and observability).
 rule_files:
   - admin.rules.yaml
 evaluation_interval: 1m

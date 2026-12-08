@@ -1,12 +1,12 @@
-feature: alerting
-title: Prometheus alert rules and one Alertmanager route to the owner, deployed by ArgoCD on kind
+feature: observability
+title: Metrics, alerts and logs of the platform, deployed by ArgoCD
 critical: false
 code:
   - deploy/monitoring/**
   - prototype/k8s/charts/monitoring/**
   - .github/workflows/monitoring.yml
 links:
-  issues: [HAMSP-89, HAMSP-61]
+  issues: [HAMSP-89, HAMSP-61, HAMSP-125]
 requirements: [C-04, C-06]
 
 acceptance:
@@ -39,3 +39,11 @@ acceptance:
       ServiceAccountCredentialCheckFailing fires after 15 minutes of failed checks.
     level: unit
     planned: deploy/monitoring/rules/admin.rules.test.yaml
+  AC-5:
+    text: >-
+      A test alert sent to Alertmanager running the alertmanager.yaml of deploy/monitoring reaches
+      Slack: Slack answers 200 to both the firing and the resolved notification, so
+      alertmanager_notifications_total{integration="slack"} grows by 2 and
+      alertmanager_notifications_failed_total{integration="slack"} does not grow. The test posts to
+      a separate test channel, runs daily and on demand, and does not block pull requests.
+    level: integration

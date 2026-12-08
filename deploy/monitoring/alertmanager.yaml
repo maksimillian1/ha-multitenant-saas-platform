@@ -1,4 +1,4 @@
-# Alertmanager's route (feature alerting). amtool checks it in CI:
+# Alertmanager's route (feature observability). amtool checks it in CI:
 # .github/workflows/monitoring.yml.
 route:
   receiver: owner

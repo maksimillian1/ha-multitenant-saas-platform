@@ -1,7 +1,7 @@
 name: monitoring
 
 # Alert rules, Alertmanager's route and the monitoring chart
-# (deploy/monitoring, feature alerting).
+# (deploy/monitoring, feature observability).
 on:
   pull_request:
     paths:

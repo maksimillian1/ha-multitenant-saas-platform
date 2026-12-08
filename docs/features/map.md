@@ -11,7 +11,6 @@ Each feature's stage and the gates behind it ([Feature stages](../process/featur
 | [`admin-app`](admin-app.yaml) | — |  |  |  |  |  |  |  |  | — | HAMSP-23 |
 | [`admin-auth`](admin-auth.yaml) **critical** | — |  |  |  |  |  |  |  |  | — | HAMSP-23 |
 | [`admin-zitadel`](admin-zitadel.yaml) **critical** | alpha | n/a | ✓ | n/a | ✓ basic | ✓ |  | ✓ (owner) |  | 2026-11-09 ready for alpha | HAMSP-23, HAMSP-36, HAMSP-91, HAMSP-89 |
-| [`alerting`](alerting.yaml) | — |  |  |  |  |  |  |  |  | — | HAMSP-89, HAMSP-61 |
 | [`c4-from-code`](c4-from-code.yaml) | alpha | n/a | ✓ (owner) | n/a | ✓ basic | n/a |  | ✓ (owner) |  | 2026-11-07 ready for alpha | HAMSP-73, HAMSP-74, HAMSP-75, HAMSP-76, HAMSP-77, HAMSP-78, HAMSP-79, HAMSP-80, HAMSP-81 |
 | [`exampleapp`](exampleapp.yaml) | — |  |  |  |  |  |  |  |  | — | HAMSP-23, HAMSP-59 |
 | [`exampleapp-store`](exampleapp-store.yaml) **critical** | — |  |  |  |  |  |  |  |  | — | HAMSP-23 |
@@ -24,6 +23,7 @@ Each feature's stage and the gates behind it ([Feature stages](../process/featur
 | [`kafka-client-auth`](kafka-client-auth.yaml) **critical** | alpha | n/a | ✓ | n/a | ✓ basic | ? |  | ✓ (owner) |  | 2026-11-18 ready for alpha | HAMSP-31 |
 | [`main-database`](main-database.yaml) | — | n/a | ✓ | n/a | ✓ basic | ✓ |  | ? (owner) |  | 2026-11-25 not-ready for alpha | HAMSP-59 |
 | [`network-policies`](network-policies.yaml) **critical** | — |  |  |  |  |  |  |  |  | — | HAMSP-23 |
+| [`observability`](observability.yaml) | — |  |  |  |  |  |  |  |  | — | HAMSP-89, HAMSP-61, HAMSP-125 |
 | [`tenant-management`](tenant-management.yaml) **critical** | alpha | n/a | ✓ | ✓ | ✓ basic | ✓ |  | ✓ (owner) |  | 2026-11-25 ready for alpha | HAMSP-51, HAMSP-6, HAMSP-52, HAMSP-58 |
 | [`tenant-self-admin`](tenant-self-admin.yaml) **critical** | — |  |  |  |  |  |  | ✓ (owner) |  | — | HAMSP-57 |
 | [`usage-ingest`](usage-ingest.yaml) **critical** | — |  |  |  |  |  |  |  |  | — | HAMSP-23 |

@@ -144,7 +144,7 @@ acceptance:
       The admin app exposes the result of the credential drift check of AC-8 and AC-13 on a
       metrics listener that is not on its public route: per account, the number of findings of the
       last successful check and whether the last check failed. A failed check keeps the last
-      findings. Prometheus alerts on a finding (feature alerting).
+      findings. Prometheus alerts on a finding (feature observability).
     level: unit
     planned: apps/admin/zitadel/metrics_test.go:TestCredentialDriftMetric
 
