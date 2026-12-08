@@ -19,6 +19,8 @@ The rules come from `docs/`: start at `docs/index.md`, read `docs/architecture/r
 
 A feature is keyed by its slug. Its file `docs/features/<slug>.yaml` holds its state (`docs/features/README.md`). The Linear issue holds the work: goal, discussion, decisions and plan steps, with a link to the feature file. Nothing reads feature state from Linear.
 
+An issue is work on a feature, usually one that already exists; an epic or a sub-issue is not a feature by itself. How to find the feature of an issue: `docs/features/README.md`, "Finding the feature of an issue". Only `feature-clarify` creates a feature file, after the owner has chosen. Work done without it, such as "skip clarify and plan", asks which feature the work belongs to and does not create one.
+
 1. `feature-clarify HAMSP-N`: asks up to 5 questions, creates or updates the feature file with its acceptance criteria (AC-n), and links it from the issue.
 2. `feature-plan HAMSP-N`: checks the approach against the docs, writes the planned tests and checklist into the feature file and the steps into the issue.
 3. Implement the steps.

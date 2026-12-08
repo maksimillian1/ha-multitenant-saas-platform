@@ -12,6 +12,40 @@ A feature is a capability of the platform, such as `tenant-suspend` or `gateway-
 
 Linear issues are the work on a feature. The file lists them under `links`, and each issue links back to the file. The links are for people. No tool and no gate reads Linear: if Linear is gone, the state of every feature is still here.
 
+### What counts as a feature
+
+A feature is something the owner asks about on its own ("is `gateway-auth` at `beta`?"). It has all three:
+
+* **its own promises:** acceptance criteria that pass or fail without another feature's criteria;
+* **its own code:** `code` globs that barely overlap another feature's;
+* **its own stage:** it can sit at `alpha` while its neighbours are at `beta`, and saying so means something.
+
+Anything that fails this test is part of a feature: new ACs in an existing file, not a new file. Alert rules are part of `observability`; a new page of the admin app is part of `admin-app`.
+
+### Features and issues
+
+An issue is work on a feature, not a feature, and its size says nothing about the feature's:
+
+* most issues add ACs to a feature that already exists;
+* an epic (an issue with sub-issues) is usually one feature, sometimes a few;
+* a sub-issue adds ACs to its parent's feature, and starts a feature of its own only when that part passes the test above, as `admin-zitadel` did within the admin app;
+* one issue can add ACs to several features.
+
+### Finding the feature of an issue
+
+Look in this order and stop at the first match:
+
+1. the issue ID under `links.issues`;
+2. the feature of the parent issue, then of its other sub-issues;
+3. the features whose `code` globs match the files the issue will change;
+4. the features with a similar title.
+
+When nothing matches, the owner chooses between a new feature and ACs in the nearest existing one. The question names the two or three nearest features and why each does not fit. Only `feature-clarify` creates a feature file, and only after that answer. Work done without `feature-clarify` asks the owner which feature it belongs to; it does not create a file.
+
+### Renaming and merging
+
+A feature that turns out too narrow is renamed or merged into another; the owner decides, and the issue records it under Decisions. A renamed feature keeps its AC IDs. Merged ACs are renumbered after the target's last ID. The `// Verifies:` lines, comments and links that name the old slug or IDs change in the same commit.
+
 ## Stage and gates
 
 A feature's `stage` is backed by its `gates` ([Feature stages](../process/feature-stages.md), "Where the stage is kept"). A feature without a stage has not been brought to any stage yet.
