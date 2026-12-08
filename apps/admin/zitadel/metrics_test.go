@@ -72,6 +72,7 @@ func TestCredentialDriftMetric(t *testing.T) {
 }
 
 // Verifies: admin-zitadel AC-16
+// Verifies: observability T-06
 func TestFailedCheckKeepsDriftFindings(t *testing.T) {
 	answers := credentialAnswers(map[string]time.Time{"own": driftNow.Add(time.Hour)}, "pat-1")
 	_, c := newFake(t, answers)
