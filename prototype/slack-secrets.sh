@@ -22,7 +22,7 @@ args=()
 [ -n "$alerts" ] && args+=(--from-literal=webhook_url="$alerts")
 [ -n "$alerts_test" ] && args+=(--from-literal=test_webhook_url="$alerts_test")
 
-kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+kubectl get namespace monitoring >/dev/null 2>&1 || kubectl create namespace monitoring >/dev/null
 kubectl -n monitoring create secret generic alert-slack "${args[@]}" --dry-run=client -o yaml |
   kubectl apply --server-side --force-conflicts --field-manager=slack-secrets -f - >/dev/null
 echo "Slack webhooks: Secret monitoring/alert-slack has$([ -n "$alerts" ] && echo ' webhook_url')$([ -n "$alerts_test" ] && echo ' test_webhook_url')."
