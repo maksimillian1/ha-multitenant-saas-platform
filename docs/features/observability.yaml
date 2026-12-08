@@ -5,6 +5,8 @@ code:
   - deploy/monitoring/**
   - prototype/k8s/charts/monitoring/**
   - .github/workflows/monitoring.yml
+  - .github/workflows/monitoring-slack.yml
+  - .github/monitoring/**
 links:
   issues: [HAMSP-89, HAMSP-61, HAMSP-125]
 requirements: [C-04, C-06]
@@ -47,3 +49,30 @@ acceptance:
       alertmanager_notifications_failed_total{integration="slack"} does not grow. The test posts to
       a separate test channel, runs daily and on demand, and does not block pull requests.
     level: integration
+    planned: .github/workflows/monitoring-slack.yml:delivery
+
+checklist:
+  T-01:
+    planned: >-
+      applies — metric and alert labels carry no tenant data, only service account names, and
+      Prometheus, Alertmanager and the admin app's metrics listener are not published through the
+      Gateway; on kind, a request for the admin app's metrics through its public host does not
+      return Prometheus metrics; Gateway → admin app
+  T-02:
+    planned: >-
+      unsure — the admin app's metric names are the input of admin.rules.yaml, while the promtool
+      tests use synthetic series, so a renamed metric silently stops the alert; decided at verify:
+      a check of the names against the admin app's output, or a rule on absent() drift metrics
+  T-08:
+    planned: does not apply — no migration
+
+comments:
+  - at: deploy/monitoring/values.yaml:kube-prometheus-stack.prometheus.prometheusSpec
+    text: "Pick up every PrometheusRule and PodMonitor, not only those labelled with this release."
+    why: intentionally odd setting; the chart's default would ignore rules/ and the PodMonitor
+
+quality_scenarios:
+  touched: []
+
+gates:
+  G-07: {status: pass, by: owner, date: 2026-12-08, note: "plan for alpha approved in chat; one code comment kept, the others removed"}
