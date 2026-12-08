@@ -1,0 +1,174 @@
+feature: observability
+title: Metrics, alerts and logs of the platform, deployed by ArgoCD
+critical: false
+stage: stable
+code:
+  - deploy/monitoring/**
+  - prototype/k8s/charts/monitoring/**
+  - .github/workflows/manifests-tests.yml
+  - .github/workflows/ci-report.yml
+  - .github/monitoring/**
+  - prototype/slack-secrets.sh
+  - .env.example
+links:
+  issues: [HAMSP-89, HAMSP-61, HAMSP-125]
+requirements: [C-04, C-06]
+
+acceptance:
+  AC-1:
+    text: >-
+      ArgoCD deploys the Prometheus Operator, Prometheus and Alertmanager on kind from
+      deploy/monitoring. Prometheus loads every rules/*.rules.yaml file of that folder
+      as a PrometheusRule, and CI fails when a rules file is not rendered as one.
+    level: integration
+    planned: .github/workflows/manifests-tests.yml:check
+    verified: [.github/workflows/manifests-tests.yml:check]
+  AC-2:
+    text: >-
+      Every alert reaches one receiver, owner, which sends it to the owner's Slack channel through
+      the incoming webhook URL in the Secret monitoring/alert-slack, kept out of Git. Without that
+      Secret, Alertmanager still runs and shows the alerts. amtool checks the config and the route
+      in CI.
+    level: unit
+    planned: .github/workflows/manifests-tests.yml:check
+    verified: [.github/workflows/manifests-tests.yml:check]
+  AC-3:
+    text: >-
+      Prometheus scrapes the admin app's metrics listener on kind as job admin. AdminMetricsDown
+      fires when that target is down or missing for 10 minutes, since the drift alert cannot fire
+      without it.
+    level: unit
+    planned: deploy/monitoring/rules/admin.rules.test.yaml:tests
+    verified: [deploy/monitoring/rules/admin.rules.test.yaml:tests]
+  AC-4:
+    text: >-
+      ServiceAccountCredentialDrift fires as soon as the admin app reports a credential drift
+      finding for an account and resolves when the finding is gone;
+      ServiceAccountCredentialCheckFailing fires after 15 minutes of failed checks.
+    level: unit
+    planned: deploy/monitoring/rules/admin.rules.test.yaml:tests
+    verified: [deploy/monitoring/rules/admin.rules.test.yaml:tests]
+  AC-5:
+    text: >-
+      Every CI run (a pull request from this repository or a push to master) ends with a test alert
+      sent to Alertmanager running the alertmanager.yaml of deploy/monitoring, after the other
+      workflows of the commit finish. Slack answers 200 to both the firing and the resolved
+      notification, so alertmanager_notifications_total{integration="slack"} grows by 2 and
+      alertmanager_notifications_failed_total{integration="slack"} does not grow; otherwise the run
+      fails. The firing message lists the result of every CI job of the commit. The test posts to a
+      separate test channel.
+    level: integration
+    planned: .github/workflows/ci-report.yml:slack
+    verified: [.github/workflows/ci-report.yml:slack]
+
+checklist:
+  T-01:
+    planned: >-
+      applies — metric and alert labels carry no tenant data, only service account names, and
+      Prometheus, Alertmanager and the admin app's metrics listener are not published through the
+      Gateway; on kind, a request for the admin app's metrics through its public host does not
+      return Prometheus metrics; Gateway → admin app
+    verified: [prototype/e2e/monitoring_test.go:TestAdminMetricsStayInsideThePlatform]
+  T-02:
+    planned: >-
+      unsure — the admin app's metric names are the input of admin.rules.yaml, while the promtool
+      tests use synthetic series, so a renamed metric silently stops the alert; decided at verify:
+      a check of the names against the admin app's output, or a rule on absent() drift metrics
+    verified: [prototype/e2e/monitoring_test.go:TestEveryMetricOfTheAlertRulesIsScraped]
+  T-05:
+    planned: added for stable — does not apply
+    verified: n/a — the feature writes no data and publishes no events of its own; Alertmanager groups repeated alerts
+  T-06:
+    planned: >-
+      added for stable — applies: a failed Zitadel check keeps the findings and raises
+      check_failed; a missing metrics target fires AdminMetricsDown
+    verified:
+      - apps/admin/zitadel/metrics_test.go:TestFailedCheckKeepsDriftFindings
+      - deploy/monitoring/rules/admin.rules.test.yaml:tests
+  T-07:
+    planned: added for stable — does not apply
+    verified: n/a — no release flag and no data written
+  T-08:
+    planned: does not apply — no migration
+    verified: n/a — no migration in the diff
+  T-03:
+    planned: added for stable — does not apply
+    verified: n/a — the metrics listener reads no query, header or body; other paths get 404
+  T-04:
+    planned: >-
+      added by verify (critical) — the admin app gets a metrics listener with GET /metrics and no
+      authentication; reachable from the monitoring namespace only, not through the Gateway and not
+      from a tenant namespace
+    verified: [prototype/e2e/monitoring_test.go:TestAdminMetricsStayInsideThePlatform]
+  T-09:
+    planned: added for stable — does not apply (owner, 2026-12-08)
+    verified: n/a — nothing of the feature is reachable from outside the cluster; the chain drift → Slack was checked by hand with amtool on 2026-12-08
+  T-10:
+    planned: >-
+      added for stable — applies; no CI tool yet (HAMSP-43). Counted by hand on 2026-12-08:
+      apps/admin/zitadel 47 of 47 changed lines (100%), all changed Go lines 51 of 63 (81%)
+  T-11:
+    planned: added by verify (critical) — does not apply
+    verified: n/a — no new decoder of untrusted input; the metrics listener reads no request body
+  T-12:
+    planned: >-
+      added by verify (critical) — the control is that /metrics is served only by the metrics
+      listener; serving it on the main listener must fail the test
+    verified: [apps/admin/main_test.go:TestMetricsOnlyOnTheMetricsListener]
+
+comments:
+  - at: deploy/monitoring/values.yaml:kube-prometheus-stack.prometheus.prometheusSpec
+    text: "Pick up every PrometheusRule and PodMonitor, not only those labelled with this release."
+    why: intentionally odd setting; the chart's default would ignore rules/ and the PodMonitor
+
+  - at: apps/admin/main.go:metricsRoutes
+    text: "The public HTTPRoute sends every path to the main listener; the metrics stay off it."
+    why: hidden invariant; approved by the owner in chat on 2026-12-08
+  - at: apps/admin/zitadel/metrics.go:MetricsHandler
+    text: "A failed check keeps the last findings: a Zitadel outage must not clear a drift alert."
+    why: business rule; approved by the owner in chat on 2026-12-08
+  - at: deploy/zitadel/values.yaml
+    text: "The masterkey and the database passwords are not here: each environment brings its own."
+    why: external constraint; approved by the owner in chat on 2026-12-08
+  - at: prototype/k8s/charts/cnpg-system/values.yaml
+    text: "kind uses the chart values of deploy/cnpg-system unchanged."
+    why: the file must exist for the ApplicationSet generator; approved by the owner in chat on 2026-12-08
+  - at: prototype/k8s/charts/kafka/values.yaml
+    text: "kind uses the chart values of deploy/kafka unchanged."
+    why: the file must exist for the ApplicationSet generator; approved by the owner in chat on 2026-12-08
+
+quality_scenarios:
+  touched: []
+  recommended_runs: []
+
+gates:
+  G-01: {status: n/a, by: verify, date: 2026-12-08, note: no release flag}
+  G-02: {status: pass, by: verify, date: 2026-12-08, commit: 01c0008}
+  G-03: {status: n/a, by: verify, date: 2026-12-08, note: no schema of ours added or changed}
+  G-04: {status: pass, by: verify, date: 2026-12-08, level: full, note: "T-10 not checked: no diff coverage tool yet (HAMSP-43)"}
+  G-05: {status: n/a, by: verify, date: 2026-12-08, note: no QS touched}
+  G-06: {status: pass, by: owner, date: 2026-12-08, commit: 01c0008, note: "code read by the owner up to 008d78f; 01c0008 is the manifests-tests fix the owner asked for"}
+  G-07: {status: pass, by: owner, date: 2026-12-08, note: "plan for alpha and the full checklist for stable approved in chat"}
+  G-08: {status: pass, by: owner, date: 2026-12-08, note: "c4 diff: admin main serves GET /metrics; zitadel adds accountState and DriftCheck.MetricsHandler"}
+
+deviations:
+  - item: AC-5
+    change: "the delivery test runs at the end of every CI run and blocks it, and its firing message lists the CI job results, instead of a daily run that does not block pull requests"
+    approved: "2026-12-08"
+  - item: stabilization
+    change: recorded under HAMSP-89 instead of a separate Stabilize issue
+    approved: "2026-12-08"
+
+runs:
+  - date: 2026-12-08
+    commit: afd414e
+    stage_checked: alpha
+    verdict: ready
+    failed: []
+    not_checked: []
+  - date: 2026-12-08
+    commit: 01c0008
+    stage_checked: stable
+    verdict: ready
+    failed: []
+    not_checked: [T-10]

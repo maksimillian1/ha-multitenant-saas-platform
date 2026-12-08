@@ -54,7 +54,7 @@ The owner decides first; agents implement after the decision.
 * Chaos Mesh on kind at low load: functional checks of QS-04, QS-09 and QS-17 (HAMSP-62).
 * Rolling deploys without failed requests: PDBs, readiness, preStop (QS-10, HAMSP-65). Restore drill from MinIO (QS-13, HAMSP-66).
 * Usage Writer autoscaled on consumer lag with KEDA (HAMSP-69); may move to part 2.
-* How secrets are kept out of the GitOps manifests is decided (HAMSP-68); it is implemented in part 2.
+* How secrets are kept out of the GitOps manifests is decided (HAMSP-68, [ADR-0015](adr/0015-secrets-external-secrets-aws-secrets-manager.md)); it is implemented in part 2.
 * Every v1 feature is at `beta` or explicitly left lower. A feature left lower that has a release flag is switched off by default.
 * `HAMSP-23-platform-skeleton` is merged to `master` against its checklist (HAMSP-67). This is the v1 prototype. Manual review has not happened yet; it is the next track.
 

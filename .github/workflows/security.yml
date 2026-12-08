@@ -99,8 +99,11 @@ jobs:
           version: v0.76.2
       - name: The check fails on HIGH, and the ignore file expires (fixtures)
         run: go -C tools/guardrailtest test -count=1 -run '^(TestTrivyConfig|TestTrivyIgnoreExpiry)$' .
-      - name: Kind manifests
-        run: trivy config --severity HIGH,CRITICAL --exit-code 1 --ignorefile .trivyignore.yaml prototype/k8s
+      - name: Deployed and kind manifests
+        run: |
+          for dir in deploy prototype/k8s; do
+            trivy config --severity HIGH,CRITICAL --exit-code 1 --ignorefile .trivyignore.yaml "$dir"
+          done
 
   semgrep:
     runs-on: ubuntu-latest

@@ -14,22 +14,30 @@ Every API call through the API Gateway becomes one usage event ([contract](../do
 
 The two gateway layers are described in [ADR-0004](../docs/adr/0004-api-gateway-go-service.md).
 
-Zitadel issues the tokens. Everything except Cilium and ArgoCD is deployed by ArgoCD from `k8s/apps/*` (one Application per directory, namespace = directory name).
+Zitadel issues the tokens. Everything except Cilium and ArgoCD is deployed by ArgoCD, one Application per directory, namespace = directory name (`k8s/apps-applicationset.yaml`):
 
-| Directory | What |
+* `k8s/apps/<name>`: a kustomize overlay on [`deploy/<name>`](../deploy), or an app only kind runs. The overlays add the dev Secrets, the `:dev` image tags (`k8s/components/kind-images`), the `*.localtest.me:30080` hosts (`k8s/components/localtest`) and backups to MinIO (`k8s/components/minio-backup`).
+* `k8s/charts/<name>`: the chart in `deploy/<name>` with kind's `values.yaml` and kind-only manifests next to it.
+
+`deploy/` holds what ArgoCD would run on any cluster, with the platform's domain as the placeholder `platform.example`; `prototype/` holds what only kind needs.
+
+| Application | What |
 |---|---|
-| `k8s/apps/cnpg-system` | CloudNativePG operator |
-| `k8s/apps/minio` | S3 for Barman backups |
-| `k8s/apps/database` | Main PostgreSQL cluster, roles, PgBouncer |
-| `k8s/apps/usage-db` | Usage cluster: PostgreSQL 18 with TimescaleDB (ImageVolume), the `usage` database, roles, PgBouncer |
-| `k8s/apps/zitadel` | Zitadel with its own database in the same cluster |
-| `k8s/apps/exampleapp` | ExampleApp, its migration job and network policy |
-| `k8s/apps/gateway` | Public Gateway (Cilium Gateway API, host network port 30080) and the API Gateway service |
-| `k8s/apps/kafka` | Strimzi operator, a Kafka cluster of 3 dual-role KRaft nodes and the `usage-events` topic |
-| `k8s/apps/usage` | UsageWriteAPI, Usage Writer and the job that migrates the `usage` database |
-| `k8s/apps/admin` | Super admin app (Go BFF with a React SPA, ADR-0009) behind a Zitadel browser sign-in, on `admin.localtest.me`; it manages Zitadel's organizations, users and role assignments |
+| `cnpg-system` | CloudNativePG operator |
+| `minio` | S3 for Barman backups (kind only) |
+| `database` | Main PostgreSQL cluster, roles, PgBouncer |
+| `usage-db` | Usage cluster: PostgreSQL 18 with TimescaleDB (ImageVolume), the `usage` database, roles, PgBouncer |
+| `zitadel` | Zitadel with its own database in the same cluster |
+| `exampleapp` | ExampleApp, its migration job and network policy |
+| `exampleweb` | ExampleApp's tenant web page, on `exampleweb.localtest.me` |
+| `gateway` | Public Gateway (Cilium Gateway API, host network port 30080) and the API Gateway service |
+| `kafka` | Strimzi operator, a Kafka cluster of 3 dual-role KRaft nodes and the `usage-events` topic |
+| `usage` | UsageWriteAPI, Usage Writer and the job that migrates the `usage` database |
+| `tenants` | Tenant Management and its migration job |
+| `admin` | Super admin app (Go BFF with a React SPA, ADR-0009) behind a Zitadel browser sign-in, on `admin.localtest.me`; it manages Zitadel's organizations, users and role assignments |
+| `monitoring` | Prometheus and Alertmanager with the platform's alert rules ([Alerts](#alerts)) |
 
-Secrets in these manifests are for this local cluster only.
+Secrets in `prototype/` are for this local cluster only.
 
 ## Run
 
@@ -135,7 +143,7 @@ The pages manage what lives in Zitadel (HAMSP-34):
 
 Deleting an organization deletes it in Zitadel only: the tenant's rows in PostgreSQL and its usage events stay (tenant lifecycle, HAMSP-6). The app does not let the admin lock, deactivate or delete their own user or the service account, deactivate or delete their organizations, or change their own role assignments.
 
-The app calls Zitadel's v2 APIs (Connect with JSON) as its own service account `admin-app`, a machine user with the instance roles `IAM_ORG_MANAGER` and `IAM_BRANDING_MANAGER` (a custom role that may only read and change the instance's policies, defined in `prototype/k8s/apps/zitadel/values.yaml`), never with the admin's token. The app holds no long-lived token: it signs a JWT with the account's key (JWT profile, RFC 7523) and gets an access token that lives 60 seconds, renewed before it expires (HAMSP-36). Zitadel's audit trail therefore shows `admin-app` as the editor; the app's log has a line `admin change` with the admin's user ID, the route, the target and the status for every change. State-changing requests need the header `X-Requested-With: XMLHttpRequest` and must come from the app's origin (CSRF).
+The app calls Zitadel's v2 APIs (Connect with JSON) as its own service account `admin-app`, a machine user with the instance roles `IAM_ORG_MANAGER` and `IAM_BRANDING_MANAGER` (a custom role that may only read and change the instance's policies, defined in `deploy/zitadel/values.yaml`), never with the admin's token. The app holds no long-lived token: it signs a JWT with the account's key (JWT profile, RFC 7523) and gets an access token that lives 60 seconds, renewed before it expires (HAMSP-36). Zitadel's audit trail therefore shows `admin-app` as the editor; the app's log has a line `admin change` with the admin's user ID, the route, the target and the status for every change. State-changing requests need the header `X-Requested-With: XMLHttpRequest` and must come from the app's origin (CSRF).
 
 `bootstrap-tenants.sh` sets it up. It switches the instance to Zitadel's built-in login (the instance requires Login V2, which this cluster does not deploy), creates the project, the role and an OIDC web app, writes the app's client and a session key to the Secret `admin/admin-oidc`, creates the service account `admin-app` with a key (new on every run, valid for 30 days; the old keys and any personal access token are deleted) in the field `key.json` of the Secret `admin/admin-zitadel`, which the app reads as a file, deletes the old second account `admin-app-instance` if it exists, gives the IAM admin `iam-admin` a new 30-day key in the Secret `zitadel/iam-admin` and deletes its personal access token and the Secret `zitadel/iam-admin-pat`, and creates three human users in the IAM admin's organization: `super-admin` with the role (all pages), `viewer` with the role `viewer` only (access denied page) and `regular-user` with no role (Zitadel refuses the sign-in). Their passwords are new on every run:
 
@@ -145,7 +153,7 @@ jq -r '.admin.users[] | "\(.username)  \(.password)  roles: \(.roles)"' prototyp
 
 Zitadel may offer to set up a second factor after the password; skip it.
 
-Run `bootstrap-tenants.sh` again before the 30 days are over; the app's key and the IAM admin's key are replaced, and the app picks up its new key when its pod restarts. Every 5 minutes the app also checks both accounts and logs an `ERROR` event `service_account_credential_drift` for a personal access token, a key it does not use, a second key or a key valid for more than 30 days.
+Run `bootstrap-tenants.sh` again before the 30 days are over; the app's key and the IAM admin's key are replaced, and the app picks up its new key when its pod restarts. Every 5 minutes the app also checks both accounts and logs an `ERROR` event `service_account_credential_drift` for a personal access token, a key it does not use, a second key or a key valid for more than 30 days. It counts them per account on a separate metrics port (`:9090/metrics`, not on the public route), and Prometheus alerts on them: see [Alerts](#alerts).
 
 The Zitadel client has an integration test that runs against this cluster with the service account's key. It creates and deletes an organization with a human and a machine user, and assigns and revokes a role in `platform-admin`. The key goes to a file only you can read:
 
@@ -172,6 +180,49 @@ go test -C apps/admin -count=1 -run TestBrandingIntegration -v ./zitadel/
 ```
 
 The SPA lives in `apps/admin/ui/app` (Node 22, `.nvmrc`); `npm test` runs its tests (Vitest, jsdom), which render the real pages against a stubbed API. `npm run dev` proxies `/api` and `/auth` to a Go server on `localhost:8080`; signing in through it needs `PUBLIC_URL=http://localhost:5173` and that callback URL added to the Zitadel app, which the bootstrap does not do. The API is described in `apps/admin/openapi.yaml`: after changing it, run `go generate ./...` in `apps/admin` and `npm run gen:api` in `apps/admin/ui/app`. CI fails when the generated types are out of date, and a Go test fails when a route and the spec disagree.
+
+## Alerts
+
+ArgoCD deploys the Prometheus Operator, Prometheus and Alertmanager into the namespace `monitoring` (`deploy/monitoring`, HAMSP-89). Only the platform's own alert rules run there for now: metrics of every service, Strimzi, CNPG and the cluster come with HAMSP-61.
+
+| Alert | Fires when |
+|---|---|
+| `ServiceAccountCredentialDrift` | The admin app found a credential of `admin-app` or `iam-admin` it did not expect (a personal access token, a foreign or second key, a key valid for more than 30 days). Resolves when the credential is gone. |
+| `ServiceAccountCredentialCheckFailing` | The admin app could not check an account for 15 minutes. |
+| `AdminMetricsDown` | Prometheus has not scraped the admin app for 10 minutes; the drift alert cannot fire without it. |
+
+The rules are `rules/*.rules.yaml` in the plain Prometheus format, each with a promtool test next to it; the chart turns every file into a `PrometheusRule`. Alertmanager's route is `alertmanager.yaml`: every alert goes to one receiver, `owner`, a Slack channel. CI builds every overlay and chart, tests the rules and checks the route (`.github/workflows/manifests-tests.yml`).
+
+The webhook URLs stay out of Git. On kind they are in `.env` at the root of the repository (git-ignored; the keys are in `.env.example`) and in the Secret `monitoring/alert-slack` (ADR-0015 allows this on kind until External Secrets runs there):
+
+| Key in `.env` | Key in the Secret | Channel | Used by |
+|---|---|---|---|
+| `ALERT_SLACK_WEBHOOK_URL` | `webhook_url` | `#alerts` | Alertmanager's receiver `owner` |
+| `ALERT_SLACK_TEST_WEBHOOK_URL` | `test_webhook_url` | `#alerts-test` | the delivery test |
+
+Create a Slack app at https://api.slack.com/apps with only the `incoming-webhook` scope and add one webhook per channel under **Incoming Webhooks**. Put both URLs in `.env`. `create-cluster.sh` writes them into the Secret. After changing `.env` on a running cluster, write them again; Alertmanager picks up the new URL within a minute, with no restart:
+
+```bash
+./prototype/slack-secrets.sh
+```
+
+A variable in the environment wins over `.env`. The delivery test (`.github/monitoring/slack-delivery.sh`) sends a test alert through Alertmanager to `#alerts-test` and checks that Slack accepted the firing and the resolved message. Every CI run ends with it (`.github/workflows/ci-report.yml`): it waits for the other workflows of the commit and sends their job results as the test alert, using the repository secret `ALERT_SLACK_TEST_WEBHOOK_URL`. Locally it reads `.env`:
+
+```bash
+.github/monitoring/slack-delivery.sh
+```
+
+Without the Secret Alertmanager still runs and shows the alerts, but its log says it cannot send them. To see the alerts and the scrape targets:
+
+```bash
+kubectl -n monitoring port-forward svc/monitoring-prometheus 9090
+```
+
+```bash
+kubectl -n monitoring port-forward svc/monitoring-alertmanager 9093
+```
+
+Then open http://localhost:9090/alerts and http://localhost:9093.
 
 ## ExampleApp API
 

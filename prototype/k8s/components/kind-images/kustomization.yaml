@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+images:
+  - {name: hamsp/admin, newTag: dev}
+  - {name: hamsp/exampleapp, newTag: dev}
+  - {name: hamsp/exampleweb, newTag: dev}
+  - {name: hamsp/gateway, newTag: dev}
+  - {name: hamsp/tenants, newTag: dev}
+  - {name: hamsp/usage-migrate, newTag: dev}
+  - {name: hamsp/usage-writeapi, newTag: dev}
+  - {name: hamsp/usage-writer, newTag: dev}

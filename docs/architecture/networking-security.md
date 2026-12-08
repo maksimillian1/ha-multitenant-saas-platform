@@ -10,9 +10,9 @@ Browsers and API clients enter through the Cilium Gateway API (`public` Gateway,
 
 | Service | Who may connect | Policy |
 |---|---|---|
-| ExampleApp | API Gateway only: ExampleApp trusts `x-tenant-id` | `prototype/k8s/apps/exampleapp/network-policy.yaml` |
-| UsageWriteAPI, UsageReadAPI | their callers only | `prototype/k8s/apps/usage/network-policy.yaml` |
-| Tenant Management | admin app pods only (namespace `admin`, label `app.kubernetes.io/name=admin`) | `prototype/k8s/apps/tenants/network-policy.yaml` |
+| ExampleApp | API Gateway only: ExampleApp trusts `x-tenant-id` | `deploy/exampleapp/network-policy.yaml` |
+| UsageWriteAPI, UsageReadAPI | their callers only | `deploy/usage/network-policy.yaml` |
+| Tenant Management | admin app pods only (namespace `admin`, label `app.kubernetes.io/name=admin`) | `deploy/tenants/network-policy.yaml` |
 
 ## Zitadel signing keys (QS-11)
 

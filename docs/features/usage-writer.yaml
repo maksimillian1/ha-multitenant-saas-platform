@@ -52,7 +52,7 @@ acceptance:
   AC-8:
     text: "The DLQ topic has a retention of 7 days, set in its GitOps KafkaTopic manifest."
     level: manual
-    planned: "manual: after ArgoCD sync run kubectl -n kafka get kafkatopic usage-events-dlq -o jsonpath='{.spec.config.retention\\.ms}' and expect 604800000; read the manifest in prototype/k8s/apps/kafka/templates/kafka.yaml. Manual because the value is Strimzi config, not code."
+    planned: "manual: after ArgoCD sync run kubectl -n kafka get kafkatopic usage-events-dlq -o jsonpath='{.spec.config.retention\\.ms}' and expect 604800000; read the manifest in deploy/kafka/templates/kafka.yaml. Manual because the value is Strimzi config, not code."
   AC-9:
     text: "Kafka ACLs: usage-writer can write to usage-events-dlq and still cannot write to usage-events; usage-replay can read usage-events-dlq and write to usage-events, and cannot read usage-events or write to usage-events-dlq; usage-writeapi cannot read or write usage-events-dlq."
     level: e2e

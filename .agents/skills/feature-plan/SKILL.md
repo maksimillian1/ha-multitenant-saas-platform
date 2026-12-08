@@ -14,7 +14,7 @@ Input: an issue ID (`HAMSP-N`) or a feature slug.
 
 ## 1. Check the input
 
-Find the feature file by the slug, or by the issue ID under `links.issues`. It must have `acceptance` with `AC-n` items that have a `text`. If it does not exist or has no ACs, or if the issue's `## Open questions` holds something that blocks the design, stop and suggest `feature-clarify`.
+Find the feature file by the slug, or by the issue ID under `links.issues`. It must have `acceptance` with `AC-n` items that have a `text`. If it does not exist or has no ACs, or if the issue's `## Open questions` holds something that blocks the design, stop and suggest `feature-clarify`. Never create or rename a feature file here.
 
 ## 2. Load context
 

@@ -79,7 +79,7 @@ acceptance:
     planned: tools/guardrailtest/guardrail_test.go:TestTrivyImage
     verified: [tools/guardrailtest/guardrail_test.go:TestTrivyImage]
   AC-13:
-    text: CI fails on a HIGH or CRITICAL misconfiguration in prototype/k8s, such as a privileged container or a hostPath volume; lower severities do not fail CI.
+    text: CI fails on a HIGH or CRITICAL misconfiguration in deploy or prototype/k8s, such as a privileged container or a hostPath volume; lower severities do not fail CI.
     level: integration
     planned: tools/guardrailtest/guardrail_test.go:TestTrivyConfig
     verified: [tools/guardrailtest/guardrail_test.go:TestTrivyConfig]

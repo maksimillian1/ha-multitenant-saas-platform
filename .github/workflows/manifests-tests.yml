@@ -1,0 +1,69 @@
+name: manifests-tests
+
+on:
+  pull_request:
+    paths:
+      - "deploy/**"
+      - "prototype/k8s/**"
+      - ".github/workflows/manifests-tests.yml"
+  push:
+    branches: [master]
+    paths:
+      - "deploy/**"
+      - "prototype/k8s/**"
+      - ".github/workflows/manifests-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  # Verifies: observability AC-1, AC-2
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every kind app builds
+        run: |
+          for app in prototype/k8s/apps/*/; do
+            if [ -f "$app/Chart.yaml" ]; then
+              echo "helm $app"
+              helm dependency build "$app" >/dev/null
+              helm template "$(basename "$app")" "$app" >/dev/null
+            else
+              echo "kustomize $app"
+              kubectl kustomize "$app" >/dev/null
+            fi
+          done
+      - name: Every chart renders with its kind values
+        run: |
+          for chart in deploy/*/Chart.yaml; do
+            dir=$(dirname "$chart")
+            name=$(basename "$dir")
+            echo "helm $dir"
+            helm dependency build "$dir" >/dev/null
+            helm template "$name" "$dir" -n "$name" -f "prototype/k8s/charts/$name/values.yaml" >/dev/null
+          done
+      - name: Test the alert rules
+        working-directory: deploy/monitoring
+        run: docker run --rm -v "$PWD:/w" -w /w --entrypoint promtool prom/prometheus:v3.7.3 test rules rules/*.rules.test.yaml
+      - name: Check Alertmanager's config
+        working-directory: deploy/monitoring
+        run: docker run --rm -v "$PWD:/w" -w /w --entrypoint amtool prom/alertmanager:v0.35.0 check-config alertmanager.yaml
+      - name: Every alert reaches the owner
+        working-directory: deploy/monitoring
+        run: |
+          for severity in page warning; do
+            docker run --rm -v "$PWD:/w" -w /w --entrypoint amtool prom/alertmanager:v0.35.0 \
+              config routes test --config.file=alertmanager.yaml --verify.receivers=owner \
+              alertname=ServiceAccountCredentialDrift severity="$severity"
+          done
+      - name: Every rules file becomes a PrometheusRule
+        working-directory: deploy/monitoring
+        run: |
+          rendered=$(helm template monitoring . -n monitoring | grep -c '^kind: PrometheusRule$')
+          files=$(ls rules/*.rules.yaml | wc -l)
+          echo "PrometheusRule: $rendered, rules files: $files"
+          test "$rendered" -eq "$files"

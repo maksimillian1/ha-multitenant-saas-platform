@@ -48,7 +48,8 @@ Every pull request, every stage ([Feature stages](feature-stages.md), "Gates per
 | Every image we build is multi-arch (C-06) | CI | [requirements](../architecture/requirements.md) C-06 | `timescaledb.yml` only; the app images build for the runner's architecture | missing, HAMSP-27 |
 | No AGPL dependency under `/apps` (C-03) | CI | [requirements](../architecture/requirements.md) C-03 | `licenses.yml`: Go modules with a negative fixture, and npm | runs |
 | govulncheck on every Go module; `pnpm audit --prod` on the admin SPA | CI | [Testing](testing.md) §1 | `security.yml`, jobs `govulncheck` and `pnpm-audit`, each with a negative fixture | runs |
-| trivy on every image we build (amd64 and arm64) and on `prototype/k8s`: HIGH and CRITICAL fail; accepted findings expire (`.trivyignore.yaml`) | CI | [Testing](testing.md) §1 | `security.yml`, jobs `trivy-image` and `trivy-config`, with fixtures | runs |
+| trivy on every image we build (amd64 and arm64) and on `deploy` and `prototype/k8s`: HIGH and CRITICAL fail; accepted findings expire (`.trivyignore.yaml`) | CI | [Testing](testing.md) §1 | `security.yml`, jobs `trivy-image` and `trivy-config`, with fixtures | runs |
+| Every kind overlay and chart renders; alert rules pass their promtool tests; every alert reaches a receiver | CI | [Testing](testing.md) §1 | `manifests-tests.yml`, job `check` | runs |
 | No token, secret, password or Authorization header in a Go log call | CI | [Testing](testing.md) §1 | `security.yml`, job `semgrep` (`.semgrep/log-secrets.yaml` and its test cases) | runs |
 | Generated Go and TS types match `openapi.yaml` | CI | [ADR-0009](../adr/0009-admin-app-go-bff-react-spa.md) | `admin.yml` | runs |
 | Usage binaries link only their own packages | CI | `apps/usage/README.md` | `usage.yml`: depguard, `scripts/check-linked-deps.sh`, the `images` job | runs |

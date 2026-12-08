@@ -3,7 +3,8 @@ title: Every Kafka client connects over TLS as its own KafkaUser, limited by ACL
 stage: alpha
 critical: true
 code:
-  - prototype/k8s/apps/kafka/**
+  - deploy/kafka/**
+  - prototype/k8s/charts/kafka/**
   - prototype/k8s/apps/usage/kafka-auth.yaml
   - prototype/k8s/apps/gateway/kafka-auth.yaml
   - prototype/k8s/apps/tenants/kafka-auth.yaml

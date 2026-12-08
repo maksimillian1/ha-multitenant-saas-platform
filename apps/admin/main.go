@@ -27,12 +27,17 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	authService, apiService, uiService, healthService, err := bootstrapServices(ctx, cfg, log)
+	authService, apiService, uiService, healthService, drift, err := bootstrapServices(ctx, cfg, log)
 	if err != nil {
 		log.Error("bootstrap failed", "err", err)
 		os.Exit(1)
 	}
 
+	go func() {
+		if err := core.Serve(ctx, log, cfg.MetricsAddr, metricsRoutes(drift)); err != nil {
+			log.Error("metrics listener", "err", err)
+		}
+	}()
 	mux := routes(authService, apiService, uiService, healthService)
 	if err := core.Serve(ctx, log, cfg.ListenAddr, core.AccessLog(mux, log)); err != nil {
 		log.Error("exit", "err", err)
@@ -52,29 +57,36 @@ func routes(authService *auth.Service, apiService *api.Service, uiService *ui.Se
 	return mux
 }
 
-func bootstrapServices(ctx context.Context, cfg core.Config, log *slog.Logger) (*auth.Service, *api.Service, *ui.Service, *health.Service, error) {
+// The public HTTPRoute sends every path to the main listener; the metrics stay off it.
+func metricsRoutes(drift *zitadel.DriftCheck) *http.ServeMux {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /metrics", drift.MetricsHandler)
+	return mux
+}
+
+func bootstrapServices(ctx context.Context, cfg core.Config, log *slog.Logger) (*auth.Service, *api.Service, *ui.Service, *health.Service, *zitadel.DriftCheck, error) {
 	if err := cfg.Validate(); err != nil {
-		return nil, nil, nil, nil, err
+		return nil, nil, nil, nil, nil, err
 	}
 	issuerClient, err := auth.NewIssuerClient(cfg.Issuer, cfg.IssuerDialAddr)
 	if err != nil {
-		return nil, nil, nil, nil, err
+		return nil, nil, nil, nil, nil, err
 	}
 	cookies := auth.NewCookies(cfg.SessionKey)
 	provider, err := auth.NewProvider(ctx, log, cfg, issuerClient, cookies)
 	if err != nil {
-		return nil, nil, nil, nil, err
+		return nil, nil, nil, nil, nil, err
 	}
 
 	authService := auth.NewService(provider, cookies, cfg.PublicURL, cfg.ClientID, log)
 	// The issuer client also reaches the Zitadel APIs and the token endpoint: same host, same dial address.
 	key, err := zitadel.LoadKey("ZITADEL_KEY_FILE", cfg.ZitadelKeyFile)
 	if err != nil {
-		return nil, nil, nil, nil, err
+		return nil, nil, nil, nil, nil, err
 	}
 	tokens, err := zitadel.NewKeyTokens(ctx, cfg.Issuer, key, issuerClient)
 	if err != nil {
-		return nil, nil, nil, nil, err
+		return nil, nil, nil, nil, nil, err
 	}
 	apiService := newAPIService(ctx, cfg, authService, tokens, issuerClient, log)
 	// A PAT, a second key or a long-lived key is logged as an ERROR event.
@@ -90,7 +102,7 @@ func bootstrapServices(ctx context.Context, cfg core.Config, log *slog.Logger) (
 	uiService := ui.NewService(authService, log)
 	healthService := health.NewService()
 
-	return authService, apiService, uiService, healthService, nil
+	return authService, apiService, uiService, healthService, drift, nil
 }
 
 const driftInterval = 5 * time.Minute

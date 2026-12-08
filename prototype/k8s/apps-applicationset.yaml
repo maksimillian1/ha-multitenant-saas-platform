@@ -43,3 +43,54 @@ spec:
         syncOptions:
           - CreateNamespace=true
           - ServerSideApply=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: cluster-charts
+  namespace: argocd
+spec:
+  generators:
+    - git:
+        repoURL: 'https://github.com/maksimillian1/ha-multitenant-saas-platform.git'
+        revision: master
+        directories:
+          - path: prototype/k8s/charts/*
+  template:
+    metadata:
+      name: '{{path.basename}}'
+      annotations:
+        argocd.argoproj.io/compare-options: ServerSideDiff=true
+    spec:
+      project: default
+      sources:
+        - repoURL: 'https://github.com/maksimillian1/ha-multitenant-saas-platform.git'
+          targetRevision: master
+          path: 'deploy/{{path.basename}}'
+          helm:
+            valueFiles:
+              - '$kind/{{path}}/values.yaml'
+        - repoURL: 'https://github.com/maksimillian1/ha-multitenant-saas-platform.git'
+          targetRevision: master
+          ref: kind
+        - repoURL: 'https://github.com/maksimillian1/ha-multitenant-saas-platform.git'
+          targetRevision: master
+          path: '{{path}}'
+          directory:
+            exclude: values.yaml
+      destination:
+        server: 'https://kubernetes.default.svc'
+        namespace: '{{path.basename}}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        retry:
+          limit: 20
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 2m
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true

@@ -12,6 +12,12 @@ A feature is a capability of the platform, such as `tenant-suspend` or `gateway-
 
 Linear issues are the work on a feature. The file lists them under `links`, and each issue links back to the file. The links are for people. No tool and no gate reads Linear: if Linear is gone, the state of every feature is still here.
 
+### What counts as a feature
+
+A feature is something the owner asks about on its own ("is `gateway-auth` at `beta`?"): it has its own acceptance criteria, its own `code` and its own stage. Anything less is new ACs in an existing feature, not a new file. An issue, an epic or a sub-issue is work on a feature, not a feature by itself.
+
+To find the feature of an issue, stop at the first match: the issue ID under `links.issues`; the feature of the parent issue or its sub-issues; the features whose `code` matches the files the issue will change. When nothing matches, the owner chooses between a new feature and the nearest existing one. Only `feature-clarify` creates a feature file, after that answer.
+
 ## Stage and gates
 
 A feature's `stage` is backed by its `gates` ([Feature stages](../process/feature-stages.md), "Where the stage is kept"). A feature without a stage has not been brought to any stage yet.
