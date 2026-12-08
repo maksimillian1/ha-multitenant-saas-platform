@@ -1,5 +1,3 @@
-# Alert rules of the admin app's service account credential check (features
-# admin-zitadel AC-16 and observability). promtool tests them: admin.rules.test.yaml.
 groups:
   - name: admin
     rules:
@@ -14,7 +12,6 @@ groups:
             service_account_credential_drift with its type and ID: kubectl -n admin logs deploy/admin | grep
             service_account_credential_drift. Delete the credentials in Zitadel, or rerun
             prototype/bootstrap-tenants.sh, which rotates the keys and deletes every PAT.
-      # Three failed checks in a row: drift would go unseen.
       - alert: ServiceAccountCredentialCheckFailing
         expr: max by (account) (admin_service_account_credential_check_failed) == 1
         for: 15m
@@ -25,7 +22,6 @@ groups:
           description: >-
             The admin app logs the cause as service_account_credential_check_failed. Until a check
             succeeds, ServiceAccountCredentialDrift keeps the last result and misses new credentials.
-      # Without the admin app's metrics the drift alert cannot fire.
       - alert: AdminMetricsDown
         expr: up{job="admin"} == 0 or absent(up{job="admin"})
         for: 10m

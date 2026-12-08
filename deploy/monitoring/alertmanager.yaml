@@ -1,5 +1,3 @@
-# Alertmanager's route (feature observability). amtool checks it in CI:
-# .github/workflows/monitoring.yml.
 route:
   receiver: owner
   group_by: [alertname, account]

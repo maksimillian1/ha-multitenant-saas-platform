@@ -1,7 +1,5 @@
 name: monitoring
 
-# Alert rules, Alertmanager's route and the monitoring chart
-# (deploy/monitoring, feature observability).
 on:
   pull_request:
     paths:
@@ -34,7 +32,6 @@ jobs:
               alertname=ServiceAccountCredentialDrift severity="$severity"
           done
       - name: Every rules file becomes a PrometheusRule
-        # helm comes with the ubuntu-latest image.
         run: |
           helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
           helm dependency build

@@ -1,0 +1,21 @@
+name: monitoring-slack
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: A test alert reaches Slack, firing and resolved
+        env:
+          ALERT_SLACK_TEST_WEBHOOK_URL: ${{ secrets.ALERT_SLACK_TEST_WEBHOOK_URL }}
+          TEST_ID: ${{ github.run_id }}
+        run: .github/monitoring/slack-delivery.sh

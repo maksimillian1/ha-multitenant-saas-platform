@@ -1,4 +1,3 @@
-# Sized for kind: two days of the platform's own metrics.
 kube-prometheus-stack:
   prometheusOperator:
     resources:
