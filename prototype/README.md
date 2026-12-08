@@ -193,20 +193,20 @@ ArgoCD deploys the Prometheus Operator, Prometheus and Alertmanager into the nam
 
 The rules are `rules/*.rules.yaml` in the plain Prometheus format, each with a promtool test next to it; the chart turns every file into a `PrometheusRule`. Alertmanager's route is `alertmanager.yaml`: every alert goes to one receiver, `owner`, a Slack channel. CI tests the rules and checks the route (`.github/workflows/monitoring.yml`).
 
-The webhook URLs stay out of Git. On kind they are in `prototype/.env` (git-ignored; the keys are in `prototype/.env.example`) and in the Secret `monitoring/alert-slack` (ADR-0015 allows this on kind until External Secrets runs there):
+The webhook URLs stay out of Git. On kind they are in `.env` at the root of the repository (git-ignored; the keys are in `.env.example`) and in the Secret `monitoring/alert-slack` (ADR-0015 allows this on kind until External Secrets runs there):
 
 | Key in `.env` | Key in the Secret | Channel | Used by |
 |---|---|---|---|
 | `ALERT_SLACK_WEBHOOK_URL` | `webhook_url` | `#alerts` | Alertmanager's receiver `owner` |
 | `ALERT_SLACK_TEST_WEBHOOK_URL` | `test_webhook_url` | `#alerts-test` | the delivery test |
 
-Create a Slack app at https://api.slack.com/apps with only the `incoming-webhook` scope and add one webhook per channel under **Incoming Webhooks**. Put both URLs in `prototype/.env`. `create-cluster.sh` writes them into the Secret. After changing `.env` on a running cluster, write them again; Alertmanager picks up the new URL within a minute, with no restart:
+Create a Slack app at https://api.slack.com/apps with only the `incoming-webhook` scope and add one webhook per channel under **Incoming Webhooks**. Put both URLs in `.env`. `create-cluster.sh` writes them into the Secret. After changing `.env` on a running cluster, write them again; Alertmanager picks up the new URL within a minute, with no restart:
 
 ```bash
 ./prototype/slack-secrets.sh
 ```
 
-A variable in the environment wins over `.env`. The delivery test (`.github/monitoring/slack-delivery.sh`) sends a test alert through Alertmanager to `#alerts-test` and checks that Slack accepted the firing and the resolved message. CI runs it daily with the repository secret `ALERT_SLACK_TEST_WEBHOOK_URL` (`.github/workflows/monitoring-slack.yml`); locally it reads `prototype/.env`:
+A variable in the environment wins over `.env`. The delivery test (`.github/monitoring/slack-delivery.sh`) sends a test alert through Alertmanager to `#alerts-test` and checks that Slack accepted the firing and the resolved message. CI runs it daily with the repository secret `ALERT_SLACK_TEST_WEBHOOK_URL` (`.github/workflows/monitoring-slack.yml`); locally it reads `.env`:
 
 ```bash
 .github/monitoring/slack-delivery.sh

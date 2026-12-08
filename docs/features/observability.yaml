@@ -8,7 +8,7 @@ code:
   - .github/workflows/monitoring-slack.yml
   - .github/monitoring/**
   - prototype/slack-secrets.sh
-  - prototype/.env.example
+  - .env.example
 links:
   issues: [HAMSP-89, HAMSP-61, HAMSP-125]
 requirements: [C-04, C-06]

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-env_file=${HAMSP_ENV_FILE:-$SCRIPT_DIR/.env}
+env_file=${HAMSP_ENV_FILE:-$(cd "$SCRIPT_DIR/.." && pwd)/.env}
 
 from_env_file() {
   [ -f "$env_file" ] || return 0
