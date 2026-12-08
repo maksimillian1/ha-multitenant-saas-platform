@@ -191,7 +191,7 @@ ArgoCD deploys the Prometheus Operator, Prometheus and Alertmanager into the nam
 | `ServiceAccountCredentialCheckFailing` | The admin app could not check an account for 15 minutes. |
 | `AdminMetricsDown` | Prometheus has not scraped the admin app for 10 minutes; the drift alert cannot fire without it. |
 
-The rules are `rules/*.rules.yaml` in the plain Prometheus format, each with a promtool test next to it; the chart turns every file into a `PrometheusRule`. Alertmanager's route is `alertmanager.yaml`: every alert goes to one receiver, `owner`, a Slack channel. CI tests the rules and checks the route (`.github/workflows/monitoring.yml`).
+The rules are `rules/*.rules.yaml` in the plain Prometheus format, each with a promtool test next to it; the chart turns every file into a `PrometheusRule`. Alertmanager's route is `alertmanager.yaml`: every alert goes to one receiver, `owner`, a Slack channel. CI builds every overlay and chart, tests the rules and checks the route (`.github/workflows/manifests-tests.yml`).
 
 The webhook URLs stay out of Git. On kind they are in `.env` at the root of the repository (git-ignored; the keys are in `.env.example`) and in the Secret `monitoring/alert-slack` (ADR-0015 allows this on kind until External Secrets runs there):
 

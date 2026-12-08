@@ -5,7 +5,7 @@ stage: alpha
 code:
   - deploy/monitoring/**
   - prototype/k8s/charts/monitoring/**
-  - .github/workflows/monitoring.yml
+  - .github/workflows/manifests-tests.yml
   - .github/workflows/ci-report.yml
   - .github/monitoring/**
   - prototype/slack-secrets.sh
@@ -21,8 +21,8 @@ acceptance:
       deploy/monitoring. Prometheus loads every rules/*.rules.yaml file of that folder
       as a PrometheusRule, and CI fails when a rules file is not rendered as one.
     level: integration
-    planned: .github/workflows/monitoring.yml:check
-    verified: [.github/workflows/monitoring.yml:check]
+    planned: .github/workflows/manifests-tests.yml:check
+    verified: [.github/workflows/manifests-tests.yml:check]
   AC-2:
     text: >-
       Every alert reaches one receiver, owner, which sends it to the owner's Slack channel through
@@ -30,8 +30,8 @@ acceptance:
       Secret, Alertmanager still runs and shows the alerts. amtool checks the config and the route
       in CI.
     level: unit
-    planned: .github/workflows/monitoring.yml:check
-    verified: [.github/workflows/monitoring.yml:check]
+    planned: .github/workflows/manifests-tests.yml:check
+    verified: [.github/workflows/manifests-tests.yml:check]
   AC-3:
     text: >-
       Prometheus scrapes the admin app's metrics listener on kind as job admin. AdminMetricsDown
