@@ -61,6 +61,7 @@ func TestRoutes(t *testing.T) {
 }
 
 // Verifies: admin-zitadel AC-16
+// Verifies: observability T-12
 func TestMetricsOnlyOnTheMetricsListener(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	authService := auth.NewService(nil, auth.NewCookies("0123456789abcdef0123456789abcdef"), "http://admin.test", "client", log)

@@ -23,7 +23,7 @@ Each feature's stage and the gates behind it ([Feature stages](../process/featur
 | [`kafka-client-auth`](kafka-client-auth.yaml) **critical** | alpha | n/a | ✓ | n/a | ✓ basic | ? |  | ✓ (owner) |  | 2026-11-18 ready for alpha | HAMSP-31 |
 | [`main-database`](main-database.yaml) | — | n/a | ✓ | n/a | ✓ basic | ✓ |  | ? (owner) |  | 2026-11-25 not-ready for alpha | HAMSP-59 |
 | [`network-policies`](network-policies.yaml) **critical** | — |  |  |  |  |  |  |  |  | — | HAMSP-23 |
-| [`observability`](observability.yaml) | — |  |  |  |  |  |  | ✓ (owner) |  | — | HAMSP-89, HAMSP-61, HAMSP-125 |
+| [`observability`](observability.yaml) | alpha | n/a | ✓ | n/a | ✓ basic | n/a |  | ✓ (owner) |  | 2026-12-08 ready for alpha | HAMSP-89, HAMSP-61, HAMSP-125 |
 | [`tenant-management`](tenant-management.yaml) **critical** | alpha | n/a | ✓ | ✓ | ✓ basic | ✓ |  | ✓ (owner) |  | 2026-11-25 ready for alpha | HAMSP-51, HAMSP-6, HAMSP-52, HAMSP-58 |
 | [`tenant-self-admin`](tenant-self-admin.yaml) **critical** | — |  |  |  |  |  |  | ✓ (owner) |  | — | HAMSP-57 |
 | [`usage-ingest`](usage-ingest.yaml) **critical** | — |  |  |  |  |  |  |  |  | — | HAMSP-23 |
