@@ -12,6 +12,7 @@ on:
       - ".github/workflows/monitoring.yml"
 
 jobs:
+  # Verifies: observability AC-1, AC-2
   check:
     runs-on: ubuntu-latest
     defaults:

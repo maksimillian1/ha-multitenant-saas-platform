@@ -33,14 +33,14 @@ acceptance:
       fires when that target is down or missing for 10 minutes, since the drift alert cannot fire
       without it.
     level: unit
-    planned: deploy/monitoring/rules/admin.rules.test.yaml
+    planned: deploy/monitoring/rules/admin.rules.test.yaml:tests
   AC-4:
     text: >-
       ServiceAccountCredentialDrift fires as soon as the admin app reports a credential drift
       finding for an account and resolves when the finding is gone;
       ServiceAccountCredentialCheckFailing fires after 15 minutes of failed checks.
     level: unit
-    planned: deploy/monitoring/rules/admin.rules.test.yaml
+    planned: deploy/monitoring/rules/admin.rules.test.yaml:tests
   AC-5:
     text: >-
       A test alert sent to Alertmanager running the alertmanager.yaml of deploy/monitoring reaches
