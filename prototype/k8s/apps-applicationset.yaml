@@ -1,5 +1,3 @@
-# kind's Applications. Each prototype/k8s/apps/<name> is one: a kustomize
-# overlay on deploy/<name>, or an app only kind runs (MinIO).
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -46,8 +44,6 @@ spec:
           - CreateNamespace=true
           - ServerSideApply=true
 ---
-# A chart in deploy/<name> with kind's values and kind-only manifests (such as
-# dev passwords) from prototype/k8s/charts/<name>.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -89,8 +85,6 @@ spec:
         automated:
           prune: true
           selfHeal: true
-        # Apps depend on each other (the database, Zitadel, the gateway), so a
-        # first sync can fail until its dependency is up.
         retry:
           limit: 20
           backoff:

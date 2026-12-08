@@ -63,7 +63,6 @@ func TestCredentialDriftMetric(t *testing.T) {
 		t.Errorf("metrics name a credential:\n%s", body)
 	}
 
-	// The PAT is deleted: the next check clears the finding.
 	answers["/"+userService+"/ListPersonalAccessTokens"] = `{"result":[]}`
 	d.Run(context.Background())
 	wantLines(t, scrape(t, d),

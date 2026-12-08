@@ -35,7 +35,6 @@ spec:
           ports:
             - name: http
               containerPort: 8080
-            # /metrics for Prometheus (deploy/monitoring); not on the HTTPRoute.
             - name: metrics
               containerPort: 9090
           env:

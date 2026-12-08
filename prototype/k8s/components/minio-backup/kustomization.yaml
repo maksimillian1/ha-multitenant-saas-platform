@@ -1,5 +1,3 @@
-# CNPG backups go to the in-cluster MinIO (prototype/k8s/apps/minio) with its
-# dev credentials instead of S3 with the pod's IAM role.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 patches:

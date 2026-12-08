@@ -7,7 +7,6 @@ import (
 )
 
 // A failed check keeps the last findings: a Zitadel outage must not clear a drift alert.
-// The names are used by the alerts in deploy/monitoring/rules/admin.rules.yaml.
 func (d *DriftCheck) MetricsHandler(rw http.ResponseWriter, _ *http.Request) {
 	d.mu.Lock()
 	accounts := make([]string, 0, len(d.state))

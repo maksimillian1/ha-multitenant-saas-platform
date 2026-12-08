@@ -1,5 +1,3 @@
-# Plain HTTP on *.localtest.me:30080 (prototype/kind-config.yaml), which
-# resolves to 127.0.0.1, instead of the platform's domain.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 patches:

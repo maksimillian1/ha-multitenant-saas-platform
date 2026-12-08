@@ -1,4 +1,3 @@
-# prototype/create-cluster.sh builds these images and loads them into kind.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 images:
