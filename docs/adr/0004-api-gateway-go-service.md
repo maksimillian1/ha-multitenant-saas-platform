@@ -8,6 +8,8 @@ Proposed
 
 Amends [ADR-0001](0001-system-boundaries.md), item 1: the API Gateway is two layers, not one Envoy proxy. Input for HAMSP-17, which decides how the entry point runs in EKS.
 
+Amended by [ADR-0016](0016-metering.md): the Gateway writes usage events synchronously, without background retries.
+
 ## Context
 
 ADR-0001 makes Envoy the API Gateway: it validates the JWT, takes `tenant_id`, enforces rate limits and reports usage (FR-03, FR-05, FR-07). The walking skeleton (HAMSP-5) showed the limits of that on our stack:

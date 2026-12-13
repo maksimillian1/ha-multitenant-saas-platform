@@ -2,7 +2,7 @@ feature: usage-metrics
 title: Usage metrics are defined in one catalog and every API call is counted before the client gets its answer
 links:
   issues: [HAMSP-9]
-requirements: [FR-05, FR-06, FR-07, QS-06, QS-07, QS-10, QS-17]
+requirements: [FR-05, FR-06, FR-07, QS-06, QS-07, QS-10, QS-17, QS-19, QS-20]
 
 acceptance:
   AC-1:
