@@ -1,7 +1,7 @@
 # The build stage runs on the builder's platform and cross-compiles for the
 # target, so `docker buildx --platform linux/amd64,linux/arm64` needs no
 # emulation (C-06).
-FROM --platform=$BUILDPLATFORM golang:1.26 AS build
+FROM --platform=$BUILDPLATFORM golang:1.26.12 AS build
 ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY go.mod go.sum ./
