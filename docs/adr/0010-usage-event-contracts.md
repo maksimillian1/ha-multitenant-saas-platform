@@ -8,6 +8,8 @@ Accepted
 
 Decided in HAMSP-25, when `apps/usage` was split into three binaries. Keeps [ADR-0005](0005-kafka-on-strimzi.md) (Kafka on Strimzi) and [ADR-0007](0007-usage-event-deduplication.md) (the dedup key).
 
+Amended by [ADR-0016](0016-metering.md): item 2 gets the rule for contracts below `stable`.
+
 ## Context
 
 A usage event crosses two contracts:
@@ -34,6 +36,7 @@ The files are the source of truth. Every service implements its own validation f
 
 ### 2. Changes: tolerant reader first, expand and contract when that is not enough
 
+* **Below `stable`, in place.** While `usage-ingest`, which owns this contract, is below `stable`, a schema may change in place when every participant changes in the same pull request ([Feature stages](../process/feature-stages.md), "Contracts"). The rules below apply from `stable` on.
 * **Additive change, no new version.** A new optional field is added to the current schema's successor only when it is needed; readers ignore fields they do not know (the schemas do not close `additionalProperties`, and the Go decoders ignore unknown fields). Most changes end here.
 * **Breaking change, new version.** Renaming, removing or retyping a field adds `vN+1` and goes through three pull requests:
   1. **Expand**: every consumer reads `vN` and `vN+1` and declares both.
@@ -53,7 +56,7 @@ The files are the source of truth. Every service implements its own validation f
 | Produce only what everyone reads | a producer writes a version that some consumer of the channel does not read |
 | Gateway endpoint | the gateway's `USAGE_URL` calls a version the gateway does not declare |
 | No breaking HTTP change | `oasdiff breaking` against the base branch reports one, also inside referenced schemas |
-| Merged schemas are immutable | a `schemas/*.vN.json` that exists on the base branch is changed or deleted |
+| Merged schemas are immutable | a `schemas/*.vN.json` that exists on the base branch is changed or deleted, once `usage-ingest` is `stable` |
 | Stop is recorded | a version leaves every producer without a `stopped` date |
 | Contract after drain | a consumer drops a version that was still produced before the PR, or before `stopped` + retention |
 

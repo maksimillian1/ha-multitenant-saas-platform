@@ -28,8 +28,8 @@ Core requirements for system architecture
 Ordered by priority, so when two goals conflict, the higher one wins.
 
 1. **Tenant isolation:** no tenant can read another tenant's data or degrade its service (QS-01, QS-02, QS-03, QS-12, QS-15). A deleted tenant leaves no data behind (QS-18).
-2. **Data durability:** an acknowledged write to the client is never lost or counted twice while at least one replica of the database or of the Kafka topic survives (QS-04, QS-06, QS-09, QS-17). If the whole cluster is lost, at most the last 5 minutes of writes are lost (QS-13).
-3. **Availability:** the platform survives node, database and dependency failures and deploys without manual action (QS-04, QS-05, QS-09, QS-10, QS-11, QS-13, QS-16, QS-17).
+2. **Data durability:** an acknowledged write to the client is never lost or counted twice while at least one replica of the database or of the Kafka topic survives (QS-04, QS-06, QS-09, QS-17). A usage event is never counted for a request that did not happen; a lost one is counted (QS-19). If the whole cluster is lost, at most the last 5 minutes of writes are lost (QS-13).
+3. **Availability:** the platform survives node, database and dependency failures and deploys without manual action (QS-04, QS-05, QS-09, QS-10, QS-11, QS-13, QS-16, QS-17, QS-20).
 4. **Cost:** a running environment fits the budget in C-02 +- 15% (QS-14).
 5. **Throughput:** the API Gateway and UsageWriteAPI sustain their target load (QS-04, QS-07, QS-08).
 
@@ -58,6 +58,8 @@ Scenarios that need application traffic run it against **ExampleApp**, a minimal
 | QS-16 | The rate limit store is unavailable for 5 minutes under 20 000 RPS. | Keep serving requests: no 5xx caused by the store, error rate below 1%. Limits fall back to per-replica limits. Counters recover without manual action when the store is back. | k6 + Chaos Mesh. | Not tested |
 | QS-17 | One Kafka broker is lost (pod deleted or node lost) under 20 000 RPS on UsageWriteAPI. | Lose no usage event that got a 2xx. Keep accepting events; error rate below 1% during leader election. | k6 + Chaos Mesh. After the run, compare acknowledged event IDs with the usage store. | Pass (2026-11-18, kafka-client-auth): at low load on kind, over TLS with SCRAM; load run on EKS pending |
 | QS-18 | A platform admin deletes tenant A (FR-01). | Within 24 hours no data of tenant A remains: PostgreSQL rows, Zitadel organization, usage events, rate limit and quota counters, tenant namespace. Copies in Kafka expire with the topic retention. | Integration test: create a tenant with data in every store, delete it, search every store for its tenant_id. | Not tested |
+| QS-19 | 20 000 RPS through the API Gateway for 30 minutes. | Within 10 minutes after the run, store N `api_calls` events for N requests, minus the events the Gateway counted as lost, and never more than N. Lost events stay below 0.01%. | k6; compare requests sent with stored events and the Gateway's lost-events counter. | Not tested |
+| QS-20 | UsageWriteAPI is unavailable for 5 minutes under 5 000 RPS through the API Gateway. | Within 5 s answer 503 and pass no request to the app. Serve again within 30 s after UsageWriteAPI is back. Lose no usage event that got a 202 (ADR-0016). | k6 + Chaos Mesh; requests seen by ExampleApp during the outage. | Not tested |
 
 **Sizing:** 1 000 tenants, each a small business of 2–10 people. At peak a tenant sends up to 20 requests/s, 20 000 RPS in total. Every API call through the API Gateway becomes a usage event, and agent workloads also write to UsageWriteAPI directly, so UsageWriteAPI takes up to 20 000 RPS. QS-04 and QS-10 use 5 000 RPS against ExampleApp as their load profile. The targets assume all tenants peak at once. Average load is ~10% of peak (~2 000 usage events/s, ~170 M events/day). Usage events are kept for 13 months (billing disputes, v2).
 

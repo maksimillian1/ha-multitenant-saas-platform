@@ -6,6 +6,8 @@ Updated: 2026-10-23. Synced with the C4 model ([`docs/architecture/c4/workspace.
 
 Item 1 is amended by [ADR-0004](0004-api-gateway-go-service.md) (Proposed): Cilium Gateway API in front, a Go API Gateway service behind it.
 
+Item 4 is amended by [ADR-0016](0016-metering.md): the API Gateway writes each usage event before the client gets its answer and answers 503 while UsageWriteAPI is down; Usage Writer and the usage store stay behind Kafka.
+
 ## Status
 
 Proposed
