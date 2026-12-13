@@ -1,0 +1,43 @@
+feature: usage-metrics
+title: Usage metrics are defined in one catalog and every API call is counted before the client gets its answer
+links:
+  issues: [HAMSP-9]
+requirements: [FR-05, FR-06, FR-07, QS-06, QS-07, QS-10, QS-17]
+
+acceptance:
+  AC-1:
+    text: UsageWriteAPI rejects an event whose metric is not in the metric catalog with 400 and writes nothing to Kafka.
+    level: integration
+  AC-2:
+    text: CI fails when a catalog entry lacks name, unit, kind (sum, gauge or distinct), owner (platform or app) or aggregate dimensions, or when a platform metric name has a dot or an app metric name is not `<app>.<name>`.
+    level: contract
+  AC-3:
+    text: CI accepts an in-place change to a merged usage event schema while the usage features are not `stable`, and rejects it once they are.
+    level: contract
+  AC-4:
+    text: Every usage event the API Gateway sends carries the `app` of the route that served the request.
+    level: integration
+  AC-5:
+    text: The API Gateway answers the client only after UsageWriteAPI acknowledged that request's usage event with 202; it keeps no queue of unsent events.
+    level: integration
+  AC-6:
+    text: While UsageWriteAPI is unreachable, the API Gateway answers 503 and the app receives no request.
+    level: integration
+  AC-7:
+    text: When the usage write fails after the app answered, the client still gets the app's response and the API Gateway counts the event as lost.
+    level: integration
+  AC-8:
+    text: A lost-events count above zero fires an Alertmanager alert.
+    level: integration
+  AC-9:
+    text: A retried write of the same request's event keeps its `event_id`, so the usage store holds it once.
+    level: integration
+  AC-10:
+    text: Events from the API Gateway are not limited by UsageWriteAPI's per-tenant rate limit.
+    level: integration
+  AC-11:
+    text: The hourly aggregate gives `api_calls` per tenant, app and status class (2xx, 4xx, 5xx).
+    level: integration
+  AC-12:
+    text: After N requests through the API Gateway, the usage store holds N `api_calls` minus the events counted as lost, and never more than N.
+    level: k6
