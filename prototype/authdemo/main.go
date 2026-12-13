@@ -4,7 +4,7 @@
 //
 // The page talks only to this server. It proxies /zitadel/* and /api/* to the
 // public Gateway on 127.0.0.1:30080 with the right Host header, so the browser
-// needs neither CORS nor DNS for *.localtest.me. /config hands the page the
+// needs neither CORS nor DNS for *.localhost. /config hands the page the
 // tenants written by prototype/bootstrap-tenants.sh, client secrets included.
 package main
 
@@ -43,8 +43,8 @@ func main() {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(raw)
 	})
-	mux.Handle("/zitadel/", http.StripPrefix("/zitadel", hostProxy(*gateway, "zitadel.localtest.me:30080")))
-	mux.Handle("/api/", http.StripPrefix("/api", hostProxy(*gateway, "api.localtest.me:30080")))
+	mux.Handle("/zitadel/", http.StripPrefix("/zitadel", hostProxy(*gateway, "zitadel.localhost:30080")))
+	mux.Handle("/api/", http.StripPrefix("/api", hostProxy(*gateway, "api.localhost:30080")))
 
 	log.Printf("auth demo on http://%s (tenants from %s)", *addr, *tenants)
 	log.Fatal(http.ListenAndServe(*addr, mux))

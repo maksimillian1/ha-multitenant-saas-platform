@@ -42,7 +42,7 @@ func LoadConfig() Config {
 		IssuerDialAddr: GetEnv("ISSUER_DIAL_ADDR", ""),
 		ClientID:       GetEnv("CLIENT_ID", ""),
 		ClientSecret:   GetEnv("CLIENT_SECRET", ""),
-		PublicURL:      GetEnv("PUBLIC_URL", "http://admin.localtest.me:30080"),
+		PublicURL:      GetEnv("PUBLIC_URL", "http://admin.localhost:30080"),
 		SessionKey:     GetEnv("SESSION_KEY", ""),
 		AdminRole:      GetEnv("ADMIN_ROLE", "super-admin"),
 		ZitadelURL:     GetEnv("ZITADEL_API_URL", GetEnv("ISSUER", "")),

@@ -47,9 +47,9 @@ The platform and your app have separate lifecycles. The platform is upgraded wit
 
 ### Identity
 
-* Every request reaches your app through the API Gateway. It carries `x-tenant-id` (the tenant, a Zitadel Organization ID) and, once HAMSP-100 is done, the user: `x-user-id`, `x-user-email`, `x-user-roles`.
+* Every request reaches your app through the API Gateway. It carries `x-tenant-id` (the tenant, a Zitadel Organization ID) and `x-user-id` (the user, a Zitadel user ID). The email and the roles are not sent: your app keeps them, keyed by `x-user-id` ([contract](contracts/gateway-headers.md)).
 * The token never reaches your app. Do not validate JWTs, do not keep a sign-in of your own, do not keep passwords.
-* Take the tenant **only** from `x-tenant-id`. Never from the path, the query, the body, a cookie or a subdomain.
+* Take the tenant **only** from `x-tenant-id` and the user **only** from `x-user-id`. Never from the path, the query, the body, a cookie or a subdomain.
 * A request without `x-tenant-id` gets 401.
 * Sign-out sends the user to the platform's sign-out.
 

@@ -4,4 +4,4 @@ resources:
   - ../../../../deploy/admin
 components:
   - ../../components/kind-images
-  - ../../components/localtest
+  - ../../components/localhost

@@ -24,7 +24,7 @@ import (
 )
 
 const (
-	apiBase      = "http://api.localtest.me:30080"
+	apiBase      = "http://api.localhost:30080"
 	tenantClaim  = "urn:zitadel:iam:user:resourceowner:id"
 	tenantHeader = "x-tenant-id"
 )
@@ -42,6 +42,10 @@ type config struct {
 	// Audience is the Zitadel project ID of the platform API.
 	Audience string   `json:"audience"`
 	Tenants  []tenant `json:"tenants"`
+	Kantor   struct {
+		URL      string `json:"url"`
+		ClientID string `json:"client_id"`
+	} `json:"kantor"`
 }
 
 type item struct {
@@ -55,7 +59,7 @@ var (
 	tenA tenant
 	tenB tenant
 	// client sends every request to the gateway NodePort whatever the host
-	// name, so *.localtest.me needs no DNS.
+	// name, so *.localhost needs no DNS.
 	client *http.Client
 )
 

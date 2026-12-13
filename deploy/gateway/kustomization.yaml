@@ -4,3 +4,4 @@ resources:
   - api-gateway.yaml
   - gateway.yaml
   - jwks-sync.yaml
+  - rbac.yaml

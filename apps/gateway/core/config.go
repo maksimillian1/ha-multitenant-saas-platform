@@ -19,7 +19,7 @@ type Config struct {
 	JWKSConfigMap          string
 	JWKSConfigMapNamespace string
 	IssuerDialAddr         string
-	Routes                 string
+	RoutesNamespace        string
 	UsageURL               string
 	UsageMaxPending        int
 	KafkaBrokers           []string
@@ -50,7 +50,7 @@ func LoadConfig() Config {
 		JWKSConfigMap:          GetEnv("JWKS_CONFIGMAP", "zitadel-jwks"),
 		JWKSConfigMapNamespace: GetEnv("JWKS_CONFIGMAP_NAMESPACE", "gateway"),
 		IssuerDialAddr:         GetEnv("ISSUER_DIAL_ADDR", ""),
-		Routes:                 GetEnv("ROUTES", ""),
+		RoutesNamespace:        GetEnv("ROUTES_NAMESPACE", "gateway"),
 		UsageURL:               GetEnv("USAGE_URL", ""),
 		UsageMaxPending:        maxPending,
 		KafkaBrokers:           splitList(GetEnv("KAFKA_BROKERS", "")),

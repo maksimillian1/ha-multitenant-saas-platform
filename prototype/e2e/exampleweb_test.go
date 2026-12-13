@@ -13,7 +13,7 @@ import (
 	"testing"
 )
 
-const exampleWebURL = "http://exampleweb.localtest.me:30080"
+const exampleWebURL = "http://exampleweb.localhost:30080"
 
 type browser struct {
 	t      *testing.T

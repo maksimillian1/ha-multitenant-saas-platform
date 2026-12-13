@@ -17,6 +17,7 @@ import (
 	"github.com/maksimillian1/ha-multitenant-saas-platform/apps/gateway/health"
 	"github.com/maksimillian1/ha-multitenant-saas-platform/apps/gateway/jwkssync"
 	"github.com/maksimillian1/ha-multitenant-saas-platform/apps/gateway/proxy"
+	"github.com/maksimillian1/ha-multitenant-saas-platform/apps/gateway/routes"
 	"github.com/maksimillian1/ha-multitenant-saas-platform/apps/gateway/tenantstate"
 	"github.com/maksimillian1/ha-multitenant-saas-platform/apps/gateway/usage"
 )
@@ -70,10 +71,15 @@ func bootstrapServices(ctx context.Context, cfg core.Config, log *slog.Logger) (
 	if err := cfg.Validate(); err != nil {
 		return nil, nil, nil, err
 	}
-	routes, err := proxy.ParseRoutes(cfg.Routes)
+	lister, err := routes.InClusterLister(cfg.RoutesNamespace)
 	if err != nil {
 		return nil, nil, nil, err
 	}
+	table := routes.NewLoader(lister, 5*time.Second, log)
+	if err := table.Load(ctx); err != nil {
+		log.Error("no route table yet; not ready until the ConfigMaps are listed", "err", err)
+	}
+	go table.Run(ctx)
 	issuerClient, err := auth.NewIssuerClient(cfg.Issuer, cfg.IssuerDialAddr)
 	if err != nil {
 		return nil, nil, nil, err
@@ -105,8 +111,8 @@ func bootstrapServices(ctx context.Context, cfg core.Config, log *slog.Logger) (
 		log.Warn("USAGE_URL is not set: API calls are not reported as usage events")
 	}
 
-	proxyService := proxy.NewService(verifier, routes, reporter, log)
-	healthService := health.NewService(keys.Ready)
+	proxyService := proxy.NewService(verifier, table.Table, reporter, log)
+	healthService := health.NewService(func() bool { return keys.Ready() && table.Ready() })
 
 	return proxyService, usageService, healthService, nil
 }

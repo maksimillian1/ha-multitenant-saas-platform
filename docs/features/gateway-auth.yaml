@@ -10,7 +10,7 @@ code:
   - prototype/e2e/zitadel_outage_test.go
 c4: [apiGateway]
 links:
-  issues: [HAMSP-23, HAMSP-24, HAMSP-52, HAMSP-60]
+  issues: [HAMSP-23, HAMSP-24, HAMSP-52, HAMSP-60, HAMSP-107]
 requirements: [QS-11, FR-02, C-04, C-06]
 
 acceptance:
@@ -98,6 +98,10 @@ acceptance:
     planned: apps/admin/api/api_test.go:TestSessionWorksWhileZitadelIsDown
     verified:
       - apps/admin/api/api_test.go:TestSessionWorksWhileZitadelIsDown
+  AC-14:
+    text: "The verifier returns the token's sub as the user next to the tenant; a token without a sub, or with one outside 1 to 64 characters of A-Z a-z 0-9 _ -, is rejected."
+    level: unit
+    planned: apps/gateway/auth/auth_test.go:TestValidTokenReturnsOrganizationAndUser
 
 checklist:
   T-01:

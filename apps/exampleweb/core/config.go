@@ -33,7 +33,7 @@ func LoadConfig() Config {
 		IssuerDialAddr: getEnv("ISSUER_DIAL_ADDR", ""),
 		ClientID:       getEnv("CLIENT_ID", ""),
 		ClientSecret:   getEnv("CLIENT_SECRET", ""),
-		PublicURL:      getEnv("PUBLIC_URL", "http://exampleweb.localtest.me:30080"),
+		PublicURL:      getEnv("PUBLIC_URL", "http://exampleweb.localhost:30080"),
 		Audience:       getEnv("AUDIENCE", ""),
 		GatewayURL:     getEnv("GATEWAY_URL", ""),
 		ConsoleURL:     getEnv("CONSOLE_URL", getEnv("ISSUER", "")+"/ui/console"),
