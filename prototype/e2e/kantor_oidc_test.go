@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -41,12 +42,12 @@ func TestKantorClientRefusesForeignRedirect(t *testing.T) {
 	}
 	resp, err := noRedirect().Get(cfg.Issuer + "/oauth/v2/authorize?response_type=code&scope=openid" +
 		"&code_challenge=" + randomID() + randomID() + randomID() + randomID() + "&code_challenge_method=S256" +
-		"&client_id=" + cfg.Kantor.ClientID + "&redirect_uri=http://evil.localtest.me:30080/auth/callback")
+		"&client_id=" + cfg.Kantor.ClientID + "&redirect_uri=http://evil.localhost:30080/auth/callback")
 	if err != nil {
 		t.Fatal(err)
 	}
 	_ = resp.Body.Close()
-	if loc := resp.Header.Get("Location"); resp.StatusCode == http.StatusFound && len(loc) >= 24 && loc[:24] == "http://evil.localtest.me" {
+	if loc := resp.Header.Get("Location"); resp.StatusCode == http.StatusFound && strings.HasPrefix(loc, "http://evil.localhost") {
 		t.Fatalf("authorize with a foreign redirect_uri sent the browser to %s", loc)
 	}
 }

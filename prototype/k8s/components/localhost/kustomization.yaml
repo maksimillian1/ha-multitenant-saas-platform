@@ -8,13 +8,13 @@ patches:
       - {op: replace, path: /spec/listeners/0/port, value: 30080}
   - target: {kind: HTTPRoute, name: api, namespace: gateway}
     patch: |-
-      - {op: replace, path: /spec/hostnames/0, value: api.localtest.me}
+      - {op: replace, path: /spec/hostnames/0, value: api.localhost}
   - target: {kind: HTTPRoute, name: admin, namespace: admin}
     patch: |-
-      - {op: replace, path: /spec/hostnames/0, value: admin.localtest.me}
+      - {op: replace, path: /spec/hostnames/0, value: admin.localhost}
   - target: {kind: HTTPRoute, name: exampleweb, namespace: exampleweb}
     patch: |-
-      - {op: replace, path: /spec/hostnames/0, value: exampleweb.localtest.me}
+      - {op: replace, path: /spec/hostnames/0, value: exampleweb.localhost}
   - target: {kind: Deployment, name: api-gateway, namespace: gateway}
     patch: |-
       apiVersion: apps/v1
@@ -26,7 +26,7 @@ patches:
             containers:
               - name: api-gateway
                 env:
-                  - {name: ISSUER, value: "http://zitadel.localtest.me:30080"}
+                  - {name: ISSUER, value: "http://zitadel.localhost:30080"}
   - target: {kind: CronJob, name: jwks-sync, namespace: gateway}
     patch: |-
       apiVersion: batch/v1
@@ -40,7 +40,7 @@ patches:
                 containers:
                   - name: jwks-sync
                     env:
-                      - {name: ISSUER, value: "http://zitadel.localtest.me:30080"}
+                      - {name: ISSUER, value: "http://zitadel.localhost:30080"}
   - target: {kind: Deployment, name: tenants, namespace: tenants}
     patch: |-
       apiVersion: apps/v1
@@ -52,7 +52,7 @@ patches:
             containers:
               - name: tenants
                 env:
-                  - {name: ZITADEL_ISSUER, value: "http://zitadel.localtest.me:30080"}
+                  - {name: ZITADEL_ISSUER, value: "http://zitadel.localhost:30080"}
   - target: {kind: Deployment, name: admin, namespace: admin}
     patch: |-
       apiVersion: apps/v1
@@ -64,8 +64,8 @@ patches:
             containers:
               - name: admin
                 env:
-                  - {name: ISSUER, value: "http://zitadel.localtest.me:30080"}
-                  - {name: PUBLIC_URL, value: "http://admin.localtest.me:30080"}
+                  - {name: ISSUER, value: "http://zitadel.localhost:30080"}
+                  - {name: PUBLIC_URL, value: "http://admin.localhost:30080"}
   - target: {kind: Deployment, name: exampleweb, namespace: exampleweb}
     patch: |-
       apiVersion: apps/v1
@@ -77,6 +77,6 @@ patches:
             containers:
               - name: exampleweb
                 env:
-                  - {name: ISSUER, value: "http://zitadel.localtest.me:30080"}
-                  - {name: PUBLIC_URL, value: "http://exampleweb.localtest.me:30080"}
-                  - {name: CONSOLE_URL, value: "http://zitadel.localtest.me:30080/ui/console"}
+                  - {name: ISSUER, value: "http://zitadel.localhost:30080"}
+                  - {name: PUBLIC_URL, value: "http://exampleweb.localhost:30080"}
+                  - {name: CONSOLE_URL, value: "http://zitadel.localhost:30080/ui/console"}

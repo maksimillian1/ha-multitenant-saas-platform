@@ -4,4 +4,4 @@ resources:
   - ../../../../deploy/exampleweb
 components:
   - ../../components/kind-images
-  - ../../components/localtest
+  - ../../components/localhost

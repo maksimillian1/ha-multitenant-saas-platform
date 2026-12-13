@@ -5,5 +5,5 @@ resources:
   - secrets.yaml
 components:
   - ../../components/kind-images
-  - ../../components/localtest
+  - ../../components/localhost
   - ../../components/minio-backup

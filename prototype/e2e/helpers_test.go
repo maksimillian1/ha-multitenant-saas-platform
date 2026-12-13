@@ -24,7 +24,7 @@ import (
 )
 
 const (
-	apiBase      = "http://api.localtest.me:30080"
+	apiBase      = "http://api.localhost:30080"
 	tenantClaim  = "urn:zitadel:iam:user:resourceowner:id"
 	tenantHeader = "x-tenant-id"
 )
@@ -59,7 +59,7 @@ var (
 	tenA tenant
 	tenB tenant
 	// client sends every request to the gateway NodePort whatever the host
-	// name, so *.localtest.me needs no DNS.
+	// name, so *.localhost needs no DNS.
 	client *http.Client
 )
 

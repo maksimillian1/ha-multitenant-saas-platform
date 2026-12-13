@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	adminWebURL   = "http://admin.localtest.me:30080"
+	adminWebURL   = "http://admin.localhost:30080"
 	outageFor     = 2 * time.Minute
 	jwksConfigMap = "zitadel-jwks"
 )

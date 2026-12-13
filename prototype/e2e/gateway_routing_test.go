@@ -132,7 +132,7 @@ func gatewayRestarts(t *testing.T) string {
 func TestGatewayRoutesAppsByHostFromConfigMaps(t *testing.T) {
 	id := randomID()
 	ns := echoApps(t, id)
-	hostA, hostB, unknown := "e2e-a-"+id+".localtest.me", "e2e-b-"+id+".localtest.me", "e2e-zz-"+id+".localtest.me"
+	hostA, hostB, unknown := "e2e-a-"+id+".localhost", "e2e-b-"+id+".localhost", "e2e-zz-"+id+".localhost"
 	hostRoute(t, id, hostA, hostB, unknown)
 	restarts := gatewayRestarts(t)
 	removeTable := applyTemporary(t, routeTable(id, fmt.Sprintf(
@@ -165,7 +165,7 @@ func TestGatewayRoutesAppsByHostFromConfigMaps(t *testing.T) {
 	if after := gatewayRestarts(t); after != restarts {
 		t.Errorf("gateway pods restarted while the table changed: %s, then %s", restarts, after)
 	}
-	if status, body := getOn(t, "api.localtest.me", "/items", tok); status != http.StatusOK {
+	if status, body := getOn(t, "api.localhost", "/items", tok); status != http.StatusOK {
 		t.Errorf("ExampleApp's /items on the API host: %d %s, want 200", status, body)
 	}
 }

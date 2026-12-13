@@ -36,7 +36,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GATEWAY="${GATEWAY:-127.0.0.1:30080}"
-ZITADEL_HOST="zitadel.localtest.me:30080"
+ZITADEL_HOST="zitadel.localhost:30080"
 ISSUER="http://${ZITADEL_HOST}"
 OUT="${SCRIPT_DIR}/.tenants.json"
 TENANTS=(tenant-a tenant-b)
@@ -48,13 +48,13 @@ ADMIN_ROLE="super-admin"
 # Lets a user sign in to the admin app without access to its API, to see the
 # access denied page.
 VIEWER_ROLE="viewer"
-ADMIN_URL="http://admin.localtest.me:30080"
+ADMIN_URL="http://admin.localhost:30080"
 EXAMPLEWEB_APP="exampleweb"
-EXAMPLEWEB_URL="http://exampleweb.localtest.me:30080"
+EXAMPLEWEB_URL="http://exampleweb.localhost:30080"
 KANTOR_APP="kantor"
-KANTOR_URL="http://kantor.localtest.me:30080"
+KANTOR_URL="http://kantor.localhost:30080"
 KANTOR_NAMESPACE="app-kantor"
-ADMIN_EMAIL_DOMAIN="admin.localtest.me"
+ADMIN_EMAIL_DOMAIN="admin.localhost"
 # The admin app calls the Zitadel APIs as this machine user. IAM_ORG_MANAGER
 # covers the organizations, users, role assignments and projects of every
 # organization, without the instance's settings.

@@ -5,4 +5,4 @@ resources:
   - secret.yaml
 components:
   - ../../components/kind-images
-  - ../../components/localtest
+  - ../../components/localhost

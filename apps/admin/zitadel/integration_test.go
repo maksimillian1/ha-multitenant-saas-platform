@@ -13,7 +13,7 @@ import (
 
 // Skipped unless both are set:
 //
-//	ZITADEL_TEST_URL=http://zitadel.localtest.me:30080
+//	ZITADEL_TEST_URL=http://zitadel.localhost:30080
 //	ZITADEL_TEST_KEY_FILE=<key.json of Secret admin/admin-zitadel> (prototype/README.md)
 func integrationClient(t *testing.T) (*Client, string) {
 	t.Helper()

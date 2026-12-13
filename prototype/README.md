@@ -16,7 +16,7 @@ The two gateway layers are described in [ADR-0004](../docs/adr/0004-api-gateway-
 
 Zitadel issues the tokens. Everything except Cilium and ArgoCD is deployed by ArgoCD, one Application per directory, namespace = directory name (`k8s/apps-applicationset.yaml`):
 
-* `k8s/apps/<name>`: a kustomize overlay on [`deploy/<name>`](../deploy), or an app only kind runs. The overlays add the dev Secrets, the `:dev` image tags (`k8s/components/kind-images`), the `*.localtest.me:30080` hosts (`k8s/components/localtest`) and backups to MinIO (`k8s/components/minio-backup`).
+* `k8s/apps/<name>`: a kustomize overlay on [`deploy/<name>`](../deploy), or an app only kind runs. The overlays add the dev Secrets, the `:dev` image tags (`k8s/components/kind-images`), the `*.localhost:30080` hosts (`k8s/components/localhost`) and backups to MinIO (`k8s/components/minio-backup`).
 * `k8s/charts/<name>`: the chart in `deploy/<name>` with kind's `values.yaml` and kind-only manifests next to it.
 
 `deploy/` holds what ArgoCD would run on any cluster, with the platform's domain as the placeholder `platform.example`; `prototype/` holds what only kind needs.
@@ -29,12 +29,12 @@ Zitadel issues the tokens. Everything except Cilium and ArgoCD is deployed by Ar
 | `usage-db` | Usage cluster: PostgreSQL 18 with TimescaleDB (ImageVolume), the `usage` database, roles, PgBouncer |
 | `zitadel` | Zitadel with its own database in the same cluster |
 | `exampleapp` | ExampleApp, its migration job and network policy |
-| `exampleweb` | ExampleApp's tenant web page, on `exampleweb.localtest.me` |
+| `exampleweb` | ExampleApp's tenant web page, on `exampleweb.localhost` |
 | `gateway` | Public Gateway (Cilium Gateway API, host network port 30080) and the API Gateway service |
 | `kafka` | Strimzi operator, a Kafka cluster of 3 dual-role KRaft nodes and the `usage-events` topic |
 | `usage` | UsageWriteAPI, Usage Writer and the job that migrates the `usage` database |
 | `tenants` | Tenant Management and its migration job |
-| `admin` | Super admin app (Go BFF with a React SPA, ADR-0009) behind a Zitadel browser sign-in, on `admin.localtest.me`; it manages Zitadel's organizations, users and role assignments |
+| `admin` | Super admin app (Go BFF with a React SPA, ADR-0009) behind a Zitadel browser sign-in, on `admin.localhost`; it manages Zitadel's organizations, users and role assignments |
 | `monitoring` | Prometheus and Alertmanager with the platform's alert rules ([Alerts](#alerts)) |
 
 Secrets in `prototype/` are for this local cluster only.
@@ -117,20 +117,20 @@ Known issue: in host network mode Cilium 1.19 never sets an address on the Gatew
 ```bash
 TENANT=$(jq -r '.tenants[0] | "\(.client_id):\(.client_secret)"' prototype/.tenants.json)
 AUD=$(jq -r .audience prototype/.tenants.json)
-TOKEN=$(curl -s --connect-to zitadel.localtest.me:30080:127.0.0.1:30080 -u "$TENANT" \
+TOKEN=$(curl -s --connect-to zitadel.localhost:30080:127.0.0.1:30080 -u "$TENANT" \
   -d "grant_type=client_credentials&scope=openid urn:zitadel:iam:user:resourceowner urn:zitadel:iam:org:project:id:${AUD}:aud" \
-  http://zitadel.localtest.me:30080/oauth/v2/token | jq -r .access_token)
-curl -s --connect-to api.localtest.me:30080:127.0.0.1:30080 -H "Authorization: Bearer $TOKEN" \
-  -d '{"name":"hello"}' http://api.localtest.me:30080/items
+  http://zitadel.localhost:30080/oauth/v2/token | jq -r .access_token)
+curl -s --connect-to api.localhost:30080:127.0.0.1:30080 -H "Authorization: Bearer $TOKEN" \
+  -d '{"name":"hello"}' http://api.localhost:30080/items
 ```
 
-`*.localtest.me` resolves to 127.0.0.1 in public DNS; `--connect-to` makes it work without DNS too.
+`*.localhost` resolves to 127.0.0.1 in browsers and curl, but not in the macOS resolver that Go and Node use; `--connect-to` works for every client.
 
 The same in a browser: `go run -C prototype/authdemo .` and open http://127.0.0.1:8090. The page gets tokens for both tenants, shows their claims, calls the API with a valid, missing or tampered token and runs the auth and isolation checks in one click. It reads the client secrets from `.tenants.json` and proxies to port 30080, so it is for this local cluster only.
 
 ## Super admin app
 
-`apps/admin` serves a React SPA at http://admin.localtest.me:30080 (ADR-0009). Without a session it redirects to Zitadel's login. Zitadel lets in only users with a role in the project `platform-admin` (`projectRoleCheck`). The API requires the `super-admin` role, taken from the ID token; a user without it gets the access denied page. The session is an encrypted cookie that lasts an hour; the tokens stay on the server.
+`apps/admin` serves a React SPA at http://admin.localhost:30080 (ADR-0009). Without a session it redirects to Zitadel's login. Zitadel lets in only users with a role in the project `platform-admin` (`projectRoleCheck`). The API requires the `super-admin` role, taken from the ID token; a user without it gets the access denied page. The session is an encrypted cookie that lasts an hour; the tokens stay on the server.
 
 The pages manage what lives in Zitadel (HAMSP-34):
 
@@ -162,7 +162,7 @@ The Zitadel client has an integration test that runs against this cluster with t
 ```
 
 ```bash
-ZITADEL_TEST_URL=http://zitadel.localtest.me:30080 \
+ZITADEL_TEST_URL=http://zitadel.localhost:30080 \
 ZITADEL_TEST_KEY_FILE=/tmp/admin-app-key.json \
 go test -C apps/admin -count=1 -run TestIntegration -v ./zitadel/
 ```
@@ -174,7 +174,7 @@ The Branding tab of an organization and the Platform branding page edit Zitadel'
 The platform branding is the instance's label policy; `admin-app` changes it through its role `IAM_BRANDING_MANAGER`, so no account with `IAM_OWNER` is needed. The integration test publishes branding for `tenant-a` and checks the login's CSS for `tenant-a`, `tenant-b` and the platform, and saves and restores a draft of the platform branding; it restores what it changed. It uses the key file from above:
 
 ```bash
-ZITADEL_TEST_URL=http://zitadel.localtest.me:30080 \
+ZITADEL_TEST_URL=http://zitadel.localhost:30080 \
 ZITADEL_TEST_KEY_FILE=/tmp/admin-app-key.json \
 go test -C apps/admin -count=1 -run TestBrandingIntegration -v ./zitadel/
 ```
