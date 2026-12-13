@@ -262,18 +262,21 @@ done
 # A confidential web app; devMode allows the plain-HTTP redirect URI.
 app=$(zitadel POST "/management/v1/projects/${admin_project_id}/apps/_search" "$(jq -nc --arg n "${ADMIN_APP}" \
   '{queries: [{nameQuery: {name: $n, method: "TEXT_QUERY_METHOD_EQUALS"}}]}')" | jq -c '.result[0] // empty')
+admin_cfg=$(jq -nc --arg n "${ADMIN_APP}" --arg url "${ADMIN_URL}" \
+  '{name: $n, redirectUris: [$url + "/auth/callback"], postLogoutRedirectUris: [$url + "/"],
+    responseTypes: ["OIDC_RESPONSE_TYPE_CODE"], grantTypes: ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE"],
+    appType: "OIDC_APP_TYPE_WEB", authMethodType: "OIDC_AUTH_METHOD_TYPE_BASIC", devMode: true,
+    idTokenRoleAssertion: true, idTokenUserinfoAssertion: true}')
 if [[ -z "${app}" ]]; then
-  created=$(zitadel POST "/management/v1/projects/${admin_project_id}/apps/oidc" "$(jq -nc \
-    --arg n "${ADMIN_APP}" --arg url "${ADMIN_URL}" \
-    '{name: $n, redirectUris: [$url + "/auth/callback"], postLogoutRedirectUris: [$url + "/"],
-      responseTypes: ["OIDC_RESPONSE_TYPE_CODE"], grantTypes: ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE"],
-      appType: "OIDC_APP_TYPE_WEB", authMethodType: "OIDC_AUTH_METHOD_TYPE_BASIC", devMode: true,
-      idTokenRoleAssertion: true, idTokenUserinfoAssertion: true}')")
+  created=$(zitadel POST "/management/v1/projects/${admin_project_id}/apps/oidc" "${admin_cfg}")
   admin_client_id=$(jq -r '.clientId' <<<"${created}")
   admin_client_secret=$(jq -r '.clientSecret' <<<"${created}")
   echo "  created OIDC app ${ADMIN_APP}"
 else
   admin_client_id=$(jq -r '.oidcConfig.clientId' <<<"${app}")
+  if ! out=$(zitadel PUT "/management/v1/projects/${admin_project_id}/apps/$(jq -r '.id' <<<"${app}")/oidc_config" "$(jq -c 'del(.name)' <<<"${admin_cfg}")"); then
+    grep -q "No changes" <<<"${out}" || { echo "ERROR: ${out}"; exit 1; }
+  fi
   admin_client_secret=$(zitadel POST "/management/v1/projects/${admin_project_id}/apps/$(jq -r '.id' <<<"${app}")/oidc_config/_generate_client_secret" \
     '{}' | jq -r '.clientSecret')
   echo "  reusing OIDC app ${ADMIN_APP}, client secret regenerated"
