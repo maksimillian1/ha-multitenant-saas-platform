@@ -67,7 +67,7 @@ func zitadelUp(t *testing.T) {
 }
 
 func zitadelAnswers() bool {
-	c := &http.Client{Timeout: 3 * time.Second}
+	c := &http.Client{Timeout: 3 * time.Second, Transport: client.Transport}
 	resp, err := c.Get(cfg.Issuer + "/.well-known/openid-configuration")
 	if err != nil {
 		return false
@@ -113,7 +113,7 @@ func cachedKeyIDs(t *testing.T) []string {
 
 func zitadelKeyIDs(t *testing.T) []string {
 	t.Helper()
-	resp, err := http.Get(cfg.Issuer + "/oauth/v2/keys")
+	resp, err := client.Get(cfg.Issuer + "/oauth/v2/keys")
 	if err != nil {
 		t.Fatal(err)
 	}
