@@ -8,7 +8,7 @@ RUN npm install -g pnpm@12.26.0 && pnpm install --frozen-lockfile
 COPY ui/app/ ./
 RUN pnpm run build
 
-FROM --platform=$BUILDPLATFORM golang:1.26 AS build
+FROM --platform=$BUILDPLATFORM golang:1.26.12 AS build
 ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY go.mod go.sum ./
