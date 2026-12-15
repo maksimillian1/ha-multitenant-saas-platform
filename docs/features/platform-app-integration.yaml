@@ -1,0 +1,29 @@
+feature: platform-app-integration
+title: Business apps connect to the platform through a PlatformApp resource
+critical: true
+links:
+  issues: [HAMSP-143, HAMSP-144]
+requirements: [FR-03, QS-01, QS-02, C-03, C-04, C-06]
+
+acceptance:
+  AC-1:
+    text: "An accepted ADR records the PlatformApp operator, replaces items 3, 4 and 9 of ADR-0013, and maps every threat of its security analysis to a sub-issue of HAMSP-143 or accepts it as a risk."
+    level: manual
+  AC-2:
+    text: "docs/contracts/platform-app.md lists every PlatformApp spec field and every Secret, with its keys, that the operator writes into the app's namespace."
+    level: manual
+  AC-3:
+    text: "The API server rejects a PlatformApp whose host is not a lowercase DNS name without port, path or wildcard."
+    level: integration
+  AC-4:
+    text: "The API server rejects a second PlatformApp in a namespace that already has one."
+    level: integration
+  AC-5:
+    text: "The CRD and the operator are deployed by Argo CD from git; on kind the operator sets Ready=True on a PlatformApp with an empty spec within 30 s."
+    level: e2e
+  AC-6:
+    text: "The operator's ServiceAccount cannot get, list or watch Secrets in a namespace that has no PlatformApp."
+    level: integration
+  AC-7:
+    text: "CI builds the operator image for linux/amd64 and linux/arm64."
+    level: integration
