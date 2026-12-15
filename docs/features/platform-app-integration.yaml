@@ -1,6 +1,14 @@
 feature: platform-app-integration
 title: Business apps connect to the platform through a PlatformApp resource
 critical: true
+code:
+  - apps/platform-operator/**
+  - deploy/platform-operator/**
+  - prototype/k8s/apps/platform-operator/**
+  - docs/contracts/platform-app.md
+  - docs/contracts/platform-app/**
+  - .github/workflows/platform-operator.yml
+  - prototype/e2e/platform_app_test.go
 links:
   issues: [HAMSP-143, HAMSP-144]
 requirements: [FR-03, QS-01, QS-02, C-03, C-04, C-06]
@@ -9,21 +17,56 @@ acceptance:
   AC-1:
     text: "An accepted ADR records the PlatformApp operator, replaces items 3, 4 and 9 of ADR-0013, and maps every threat of its security analysis to a sub-issue of HAMSP-143 or accepts it as a risk."
     level: manual
+    planned: "manual: open docs/adr/0015-*.md, check its status is Accepted and that every row of the threat table names a sub-issue of HAMSP-143 or says accepted risk; an ADR has no behaviour to test"
   AC-2:
     text: "docs/contracts/platform-app.md lists every PlatformApp spec field and every Secret, with its keys, that the operator writes into the app's namespace."
     level: manual
+    planned: "manual: compare the fields and Secrets in docs/contracts/platform-app.md with apps/platform-operator/api/v1alpha1/platformapp_types.go; a document cannot carry a Verifies comment"
   AC-3:
     text: "The API server rejects a PlatformApp whose host is not a lowercase DNS name without port, path or wildcard."
     level: integration
+    planned: apps/platform-operator/api/v1alpha1/crd_test.go:TestHostMustBeLowercaseDNSName
   AC-4:
     text: "The API server rejects a second PlatformApp in a namespace that already has one."
     level: integration
+    planned: apps/platform-operator/api/v1alpha1/crd_test.go:TestSecondPlatformAppInNamespaceIsRejected
   AC-5:
     text: "The CRD and the operator are deployed by Argo CD from git; on kind the operator sets Ready=True on a PlatformApp with an empty spec within 30 s."
     level: e2e
+    planned: prototype/e2e/platform_app_test.go:TestOperatorMarksEmptyPlatformAppReady
   AC-6:
     text: "The operator's ServiceAccount cannot get, list or watch Secrets in a namespace that has no PlatformApp."
     level: integration
+    planned: prototype/e2e/platform_app_test.go:TestOperatorCannotReadSecretsOutsideApps
   AC-7:
     text: "CI builds the operator image for linux/amd64 and linux/arm64."
     level: integration
+    planned: "manual: read the platform-operator CI workflow for the linux/arm64 build step and the trivy-image job of security.yml for platform-operator in both platforms; a CI step cannot carry a Verifies comment"
+
+checklist:
+  T-01:
+    planned: applies — two namespaces with a PlatformApp each; each gets Ready only on its own object and the operator writes nothing into the other namespace; operator and API server on kind
+  T-02:
+    planned: applies — the example manifests in docs/contracts/platform-app/ are accepted, the broken ones rejected with 422 by the API server, and the operator does not crash; envtest with the CRD
+  T-04:
+    planned: applies — the operator's ServiceAccount rights checked with kubectl auth can-i; no Secrets outside namespaces with a PlatformApp, no wildcard rules, no cluster-admin; kind
+  T-08:
+    planned: does not apply — no migration
+  T-11:
+    planned: does not apply — no own decoder of untrusted input; the API server parses and validates the spec
+  T-12:
+    planned: applies — the AC-3 and AC-4 cases are accepted by a CRD stripped of its x-kubernetes-validations (envtest), and the AC-6 check fails with a temporary ClusterRole that grants get on secrets (kind)
+
+comments:
+  - at: apps/platform-operator/api/v1alpha1/platformapp_types.go:PlatformApp
+    text: "One PlatformApp per namespace: the operator derives every name from the namespace."
+    why: hidden invariant
+  - at: deploy/platform-operator/rbac.yaml
+    text: "No access to Secrets here: each provisioning step adds only the rights it needs (ADR-0015)."
+    why: hidden invariant
+
+quality_scenarios:
+  touched: [QS-01, QS-02]
+
+gates:
+  G-07: {status: pass, by: owner, date: 2026-12-15}
