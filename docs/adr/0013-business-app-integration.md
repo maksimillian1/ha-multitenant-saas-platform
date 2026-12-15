@@ -65,7 +65,7 @@ Constraints that shape option 3:
 
 7. **The platform checks every connected app.** The tenant isolation tests T-01, T-04 and T-12 ([Testing](../process/testing.md), section 4) run against each registered app after it is deployed, from the platform, not from the app's own repository. An app that fails them is not ready. HAMSP-102 builds them.
 
-8. **ExampleApp and exampleweb stay where they are.** They are the platform's own test services (ADR-0001, item 2) and keep living under `/apps`. They are not business apps and do not go through the registry. A business app lives in its own repository; an AGPL fork must (C-03). The first one is the showcase app (HAMSP-103, [ADR-0014](0014-showcase-app.md)).
+8. **ExampleApp and exampleweb stay where they are.** They are the platform's own test services (ADR-0001, item 2) and keep living under `/apps`. They are not business apps and do not go through the registry. A business app lives in its own repository; an AGPL fork must (C-03). The first one is the showcase app (HAMSP-103).
 
 9. **No operator yet.** Items 3 to 7 use Argo CD, a library chart, Kyverno and existing CRDs. An operator of our own, reading one `HamspApp` resource per app and creating the database, roles, route, topics, Zitadel project and policies from it, is the target state. It comes when one of these holds:
    * there are enough apps that the per-app registry, AppProject and Terraform steps become routine work;

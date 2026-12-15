@@ -1,4 +1,4 @@
-# ADR-0015: Secrets in AWS Secrets Manager, delivered by External Secrets Operator
+# ADR-0014: Secrets in AWS Secrets Manager, delivered by External Secrets Operator
 
 Date: 2026-12-08
 
