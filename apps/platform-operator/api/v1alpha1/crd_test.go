@@ -2,6 +2,7 @@ package v1alpha1_test
 
 import (
 	"context"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,8 +22,8 @@ import (
 )
 
 var (
-	crdFile     = filepath.Join("..", "..", "..", "..", "deploy", "platform-operator", "crd", "hamsp.io_platformapps.yaml")
-	examplesDir = filepath.Join("..", "..", "..", "..", "docs", "contracts", "platform-app")
+	crdDir      = os.DirFS(filepath.Join("..", "..", "..", "..", "deploy", "platform-operator", "crd"))
+	examplesDir = os.DirFS(filepath.Join("..", "..", "..", "..", "docs", "contracts", "platform-app"))
 )
 
 func newScheme(t *testing.T) *runtime.Scheme {
@@ -60,7 +61,7 @@ func startAPIServer(t *testing.T, crd *apiextensionsv1.CustomResourceDefinition)
 
 func loadCRD(t *testing.T) *apiextensionsv1.CustomResourceDefinition {
 	t.Helper()
-	raw, err := os.ReadFile(crdFile)
+	raw, err := fs.ReadFile(crdDir, "hamsp.io_platformapps.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,13 +147,12 @@ func TestContractExamples(t *testing.T) {
 	c := startAPIServer(t, loadCRD(t))
 	ctx := context.Background()
 
-	files, err := filepath.Glob(filepath.Join(examplesDir, "*.yaml"))
+	files, err := fs.Glob(examplesDir, "*.yaml")
 	if err != nil || len(files) == 0 {
-		t.Fatalf("no examples in %s: %v", examplesDir, err)
+		t.Fatalf("no contract examples: %v", err)
 	}
-	for _, f := range files {
-		name := filepath.Base(f)
-		raw, err := os.ReadFile(f)
+	for _, name := range files {
+		raw, err := fs.ReadFile(examplesDir, name)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -45,7 +45,3 @@ type PlatformAppList struct {
 	metav1.ListMeta `json:"metadata,omitempty"`
 	Items           []PlatformApp `json:"items"`
 }
-
-func init() {
-	SchemeBuilder.Register(&PlatformApp{}, &PlatformAppList{})
-}
