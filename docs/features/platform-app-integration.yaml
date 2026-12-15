@@ -1,5 +1,6 @@
 feature: platform-app-integration
 title: Business apps connect to the platform through a PlatformApp resource
+stage: alpha
 critical: true
 code:
   - apps/platform-operator/**
@@ -26,18 +27,26 @@ acceptance:
     text: "The API server rejects a PlatformApp whose host is not a lowercase DNS name without port, path or wildcard."
     level: integration
     planned: apps/platform-operator/api/v1alpha1/crd_test.go:TestHostMustBeLowercaseDNSName
+    verified:
+      - apps/platform-operator/api/v1alpha1/crd_test.go:TestHostMustBeLowercaseDNSName
   AC-4:
     text: "The API server rejects a second PlatformApp in a namespace that already has one."
     level: integration
     planned: apps/platform-operator/api/v1alpha1/crd_test.go:TestSecondPlatformAppInNamespaceIsRejected
+    verified:
+      - apps/platform-operator/api/v1alpha1/crd_test.go:TestSecondPlatformAppInNamespaceIsRejected
   AC-5:
     text: "The CRD and the operator are deployed by Argo CD from git; on kind the operator sets Ready=True on a PlatformApp with an empty spec within 30 s."
     level: e2e
     planned: prototype/e2e/platform_app_test.go:TestOperatorMarksEmptyPlatformAppReady
+    verified:
+      - prototype/e2e/platform_app_test.go:TestOperatorMarksEmptyPlatformAppReady
   AC-6:
     text: "The operator's ServiceAccount cannot get, list or watch Secrets in a namespace that has no PlatformApp."
     level: integration
     planned: prototype/e2e/platform_app_test.go:TestOperatorCannotReadSecretsOutsideApps
+    verified:
+      - prototype/e2e/platform_app_test.go:TestOperatorCannotReadSecretsOutsideApps
   AC-7:
     text: "CI builds the operator image for linux/amd64 and linux/arm64."
     level: integration
@@ -46,16 +55,27 @@ acceptance:
 checklist:
   T-01:
     planned: applies — two namespaces with a PlatformApp each; each gets Ready only on its own object and the operator writes nothing into the other namespace; operator and API server on kind
+    verified:
+      - prototype/e2e/platform_app_test.go:TestPlatformAppsInTwoNamespacesStayApart
   T-02:
     planned: applies — the example manifests in docs/contracts/platform-app/ are accepted, the broken ones rejected with 422 by the API server, and the operator does not crash; envtest with the CRD
+    verified:
+      - apps/platform-operator/api/v1alpha1/crd_test.go:TestContractExamples
   T-04:
     planned: applies — the operator's ServiceAccount rights checked with kubectl auth can-i; no Secrets outside namespaces with a PlatformApp, no wildcard rules, no cluster-admin; kind
+    verified:
+      - prototype/e2e/platform_app_test.go:TestOperatorCannotReadSecretsOutsideApps
   T-08:
     planned: does not apply — no migration
+    verified: n/a — no migration in the diff
   T-11:
     planned: does not apply — no own decoder of untrusted input; the API server parses and validates the spec
+    verified: n/a — the diff has no decoder of its own; the API server parses and validates the spec
   T-12:
     planned: applies — the AC-3 and AC-4 cases are accepted by a CRD stripped of its x-kubernetes-validations (envtest), and the AC-6 check fails with a temporary ClusterRole that grants get on secrets (kind)
+    verified:
+      - apps/platform-operator/api/v1alpha1/crd_test.go:TestCRDRulesAreWhatRejects
+      - prototype/e2e/platform_app_test.go:TestSecretsCheckCatchesAGrant
 
 comments:
   - at: apps/platform-operator/api/v1alpha1/platformapp_types.go:PlatformApp
@@ -67,6 +87,37 @@ comments:
 
 quality_scenarios:
   touched: [QS-01, QS-02]
+  recommended_runs: []
 
 gates:
+  G-01: {status: n/a, by: verify, date: 2026-12-15, note: no release flag}
+  G-02: {status: pass, by: verify, date: 2026-12-15, commit: c067ee1}
+  G-03: {status: pass, by: verify, date: 2026-12-15, commit: c067ee1, note: "docs/contracts/platform-app.md and its examples, under the approved plan"}
+  G-04: {status: pass, by: verify, date: 2026-12-15, level: basic}
+  G-05: {status: pass, by: verify, date: 2026-12-15, note: "QS-01, QS-02 listed; the skeleton provisions nothing, no load or chaos run recommended"}
   G-07: {status: pass, by: owner, date: 2026-12-15}
+
+deviations:
+  - item: T-12
+    change: the host rule is an OpenAPI pattern and maxLength, not CEL; the envtest canary strips them together with the CEL rule
+    approved: "2026-12-15"
+  - item: T-12
+    change: the kind canary grants get on secrets with a Role and RoleBinding in the app namespace, not a temporary ClusterRole
+    approved: "2026-12-15"
+  - item: T-04
+    change: "added by verify: deploy/platform-operator/network-policy.yaml falls under the network-policies glob; it denies all ingress to the operator, egress stays open"
+    approved: "2026-12-15"
+
+runs:
+  - date: 2026-12-15
+    commit: f7126d8
+    stage_checked: alpha
+    verdict: not-ready
+    failed: [AC-1]
+    not_checked: [AC-2, AC-7]
+  - date: 2026-12-15
+    commit: c067ee1
+    stage_checked: alpha
+    verdict: ready
+    failed: []
+    not_checked: []
