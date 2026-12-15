@@ -4,7 +4,7 @@ Date: 2026-12-15
 
 ## Status
 
-Proposed
+Accepted (HAMSP-144, 2026-12-15)
 
 Decided in HAMSP-144, part of HAMSP-143. Supersedes items 3, 4 and 9 of [ADR-0013](0013-business-app-integration.md); its other items stay. Keeps [ADR-0002](0002-data-isolation-strategy.md) (RLS in the shared database), the [header contract](../contracts/gateway-headers.md), [ADR-0012](0012-tenant-provisioning-lifecycle.md) (Tenant Management owns tenants) and [ADR-0014](0014-secrets-external-secrets-aws-secrets-manager.md) (secrets stay out of Git). The contract for app authors is [platform-app.md](../contracts/platform-app.md).
 

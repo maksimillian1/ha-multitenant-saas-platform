@@ -114,7 +114,6 @@ func TestPlatformAppsInTwoNamespacesStayApart(t *testing.T) {
 	}
 }
 
-// The secrets check above notices a grant: with one in place it reports it.
 // Verifies: platform-app-integration T-12
 func TestSecretsCheckCatchesAGrant(t *testing.T) {
 	ns := appNamespace(t)

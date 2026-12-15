@@ -17,12 +17,9 @@ on:
 
 jobs:
   test:
-    # The PlatformApp operator (ADR-0015). The CRD and the controller are
-    # tested against a real kube-apiserver and etcd from envtest.
     runs-on: ubuntu-latest
     defaults:
       run:
-        # An explicit bash shell adds -o pipefail, so `go test | tee` fails on test failures.
         shell: bash
         working-directory: apps/platform-operator
     steps:
@@ -40,7 +37,6 @@ jobs:
         run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o /dev/null .
       - name: Install the envtest binaries
         run: echo "KUBEBUILDER_ASSETS=$(go run sigs.k8s.io/controller-runtime/tools/setup-envtest@release-0.25 use -p path)" >> "$GITHUB_ENV"
-      # -count=1 disables the test cache; a skipped envtest test must not pass silently.
       - run: go test -count=1 -v ./... 2>&1 | tee test.log
       - name: Fail if envtest tests were skipped
         run: "! grep -q -- '--- SKIP' test.log"

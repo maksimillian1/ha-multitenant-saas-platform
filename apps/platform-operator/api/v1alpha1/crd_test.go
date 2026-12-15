@@ -173,7 +173,6 @@ func TestContractExamples(t *testing.T) {
 	}
 }
 
-// The rejections above come from the CRD's own rules: without them the same objects are accepted.
 // Verifies: platform-app-integration T-12
 func TestCRDRulesAreWhatRejects(t *testing.T) {
 	crd := loadCRD(t)
