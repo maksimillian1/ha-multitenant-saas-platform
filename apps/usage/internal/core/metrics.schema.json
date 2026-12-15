@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Usage metric catalog",
+  "description": "Every metric UsageWriteAPI accepts (ADR-0016, section 2). Not expressible here, checked by core.ParseCatalog: a platform metric has no dot, an app metric is <owner>.<name>, and every name is listed once.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["name", "unit", "kind", "owner", "dimensions"],
+    "additionalProperties": false,
+    "properties": {
+      "name": {
+        "description": "The value of metric in the usage event.",
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)?$"
+      },
+      "unit": {
+        "description": "request, byte, token, byte_hour, or another unit named here.",
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "kind": {
+        "description": "sum: the aggregate adds quantity. gauge: it keeps the last value of the hour. distinct: it counts distinct values of one dimension.",
+        "enum": ["sum", "gauge", "distinct"]
+      },
+      "owner": {
+        "description": "platform, or the name of the app that sends the metric.",
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "dimensions": {
+        "description": "The attribute keys the aggregate keeps; every other attribute stays in the raw event only.",
+        "type": "array",
+        "uniqueItems": true,
+        "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}
+      }
+    }
+  }
+}

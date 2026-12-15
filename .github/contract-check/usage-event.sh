@@ -9,7 +9,8 @@
 #   4. the gateway's USAGE_URL calls an HTTP version the gateway declares.
 # Against BASE (a git ref, e.g. origin/master), on pull requests:
 #   5. openapi.yaml has no breaking change (oasdiff);
-#   6. no versioned schema that exists in BASE was changed or deleted;
+#   6. no versioned schema that exists in BASE was changed or deleted, unless
+#      usage-ingest is below stable in BASE and in HEAD (ADR-0016, section 7);
 #   7. a version nobody produces any more gets a "stopped" date in the same PR;
 #   8. a version leaves a consumer only after it stopped in an earlier PR and
 #      the channel's retention has passed since then (contract after switch).
@@ -94,11 +95,20 @@ else
   echo "skip oasdiff: $dir/openapi.yaml does not exist in $base"
 fi
 
-# 6. Versioned schemas are immutable once merged.
+# 6. Versioned schemas are immutable once merged, or once usage-ingest is stable.
+feature=docs/features/usage-ingest.yaml
+stage_of() { sed -n 's/^stage: *//p' | head -n1; }
+stage_base=$(git show "$base:$feature" 2>/dev/null | stage_of || true)
+stage_head=$(stage_of <"$feature")
 changed=$(git diff --name-only --diff-filter=MDR "$base"...HEAD -- "$dir/schemas")
 if [[ -n $changed ]]; then
-  failed "versioned schemas changed or deleted (add a new version instead):"
-  sed 's/^/  /' <<<"$changed"
+  if [[ $stage_base != stable && $stage_head != stable ]]; then
+    echo "ok   schemas changed in place: usage-ingest is ${stage_head:-without a stage}, below stable"
+    sed 's/^/  /' <<<"$changed"
+  else
+    failed "versioned schemas changed or deleted while usage-ingest is stable (add a new version instead):"
+    sed 's/^/  /' <<<"$changed"
+  fi
 fi
 
 if ! git cat-file -e "$base:$manifest" 2>/dev/null; then

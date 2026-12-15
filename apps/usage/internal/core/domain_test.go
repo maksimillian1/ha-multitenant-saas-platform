@@ -26,6 +26,11 @@ func TestValidate(t *testing.T) {
 	if err := noAttrs.Validate(now); err != nil {
 		t.Fatalf("event without attributes rejected: %v", err)
 	}
+	withApp := valid()
+	withApp.App = "kantor"
+	if err := withApp.Validate(now); err != nil {
+		t.Fatalf("event with app rejected: %v", err)
+	}
 
 	cases := map[string]func(*Event){
 		"no event_id":       func(e *Event) { e.ID = "" },
@@ -37,6 +42,7 @@ func TestValidate(t *testing.T) {
 		"bad tenant_id":     func(e *Event) { e.TenantID = "a b" },
 		"no metric":         func(e *Event) { e.Metric = "" },
 		"unknown metric":    func(e *Event) { e.Metric = "cpu_seconds" },
+		"app not a name":    func(e *Event) { e.App = "Kantor App" },
 		"no quantity":       func(e *Event) { e.Quantity = 0 },
 		"negative quantity": func(e *Event) { e.Quantity = -1 },
 		"attributes array":  func(e *Event) { e.Attributes = json.RawMessage(`[1]`) },

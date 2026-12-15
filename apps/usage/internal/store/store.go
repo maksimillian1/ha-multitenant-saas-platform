@@ -42,7 +42,7 @@ func (s *Postgres) Ping(ctx context.Context) error { return s.pool.Ping(ctx) }
 // write_usage_events checks every event against app.current_tenant_id (ADR-0008).
 const writeEvents = `
 SELECT event_id::text, event_time
-FROM write_usage_events($1::uuid[], $2::timestamptz[], $3::text[], $4::text[], $5::bigint[], $6::text[])`
+FROM write_usage_events($1::uuid[], $2::timestamptz[], $3::text[], $4::text[], $5::bigint[], $6::text[], $7::text[])`
 
 type key struct {
 	id string
@@ -74,14 +74,15 @@ func (s *Postgres) Write(ctx context.Context, events []core.Event) ([]core.Event
 			metrics := make([]string, len(group))
 			quantities := make([]int64, len(group))
 			attrs := make([]string, len(group))
+			apps := make([]string, len(group))
 			for i, e := range group {
-				ids[i], times[i], tenants[i], metrics[i], quantities[i] = e.ID, e.Time, e.TenantID, e.Metric, e.Quantity
+				ids[i], times[i], tenants[i], metrics[i], quantities[i], apps[i] = e.ID, e.Time, e.TenantID, e.Metric, e.Quantity, e.App
 				attrs[i] = "{}"
 				if len(e.Attributes) > 0 {
 					attrs[i] = string(e.Attributes)
 				}
 			}
-			rows, err := tx.Query(ctx, writeEvents, ids, times, tenants, metrics, quantities, attrs)
+			rows, err := tx.Query(ctx, writeEvents, ids, times, tenants, metrics, quantities, attrs, apps)
 			if err != nil {
 				return err
 			}

@@ -13,10 +13,6 @@ import (
 	"github.com/google/uuid"
 )
 
-var Metrics = map[string]bool{
-	"api_calls": true,
-}
-
 const (
 	MaxBatch      = 1000
 	MaxAttributes = 4 << 10
@@ -30,6 +26,7 @@ type Event struct {
 	ID         string          `json:"event_id"`
 	Time       time.Time       `json:"event_time"`
 	TenantID   string          `json:"tenant_id"`
+	App        string          `json:"app,omitempty"`
 	Metric     string          `json:"metric"`
 	Quantity   int64           `json:"quantity"`
 	Attributes json.RawMessage `json:"attributes,omitempty"`
@@ -69,8 +66,12 @@ func (e Event) ValidateContent() error {
 		return errors.New("tenant_id is malformed")
 	case e.Metric == "":
 		return errors.New("metric is required")
-	case !Metrics[e.Metric]:
+	case !metricNameRe.MatchString(e.Metric):
+		return fmt.Errorf("metric %q is not a metric name", e.Metric)
+	case !inCatalog(e.Metric):
 		return fmt.Errorf("unknown metric %q", e.Metric)
+	case e.App != "" && !wordRe.MatchString(e.App):
+		return errors.New("app is malformed")
 	case e.Quantity <= 0:
 		return errors.New("quantity must be a positive integer")
 	}

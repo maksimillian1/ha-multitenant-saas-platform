@@ -21,8 +21,13 @@
       "pattern": "^[A-Za-z0-9_-]{1,64}$"
     },
     "metric": {
+      "description": "A name from the metric catalog, apps/usage/internal/core/metrics.json, whose schema holds the naming rule (ADR-0016). UsageWriteAPI answers 400 for a name that is not in it.",
+      "type": "string"
+    },
+    "app": {
+      "description": "The app the usage belongs to. Set by a trusted party: the API Gateway from the route that served the request, or UsageWriteAPI from a direct sender's identity (ADR-0016). Absent for a platform metric that belongs to no app.",
       "type": "string",
-      "enum": ["api_calls"]
+      "pattern": "^[a-z][a-z0-9_]*$"
     },
     "quantity": {
       "type": "integer",

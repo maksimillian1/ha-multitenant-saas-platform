@@ -486,6 +486,29 @@ func TestWriteKeepsAttributes(t *testing.T) {
 	}
 }
 
+func TestWriteKeepsApp(t *testing.T) {
+	db := testpg.New(t)
+	st := openStore(t, db)
+	withApp := newEvent("tenant-a", time.Now())
+	withApp.App = "kantor"
+	platform := newEvent("tenant-a", time.Now())
+	write(t, st, withApp, platform)
+
+	ctx := context.Background()
+	if _, err := db.Owner.Exec(ctx, "SELECT set_config('app.current_tenant_id', 'tenant-a', false)"); err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]*string{withApp.ID: &withApp.App, platform.ID: nil} {
+		var got *string
+		if err := db.Owner.QueryRow(ctx, "SELECT app FROM usage_events_tenant WHERE event_id = $1", id).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if (got == nil) != (want == nil) || (got != nil && *got != *want) {
+			t.Errorf("event %s: app = %v, want %v", id, got, want)
+		}
+	}
+}
+
 // A lost connection is not bad data, so the writer retries it instead of dead-lettering.
 // Verifies: usage-writer AC-3; AC-4
 func TestBadDataIsMarkedAndOutageIsNot(t *testing.T) {
