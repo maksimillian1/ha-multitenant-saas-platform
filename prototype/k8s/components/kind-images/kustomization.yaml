@@ -5,6 +5,7 @@ images:
   - {name: hamsp/exampleapp, newTag: dev}
   - {name: hamsp/exampleweb, newTag: dev}
   - {name: hamsp/gateway, newTag: dev}
+  - {name: hamsp/platform-operator, newTag: dev}
   - {name: hamsp/tenants, newTag: dev}
   - {name: hamsp/usage-migrate, newTag: dev}
   - {name: hamsp/usage-writeapi, newTag: dev}
