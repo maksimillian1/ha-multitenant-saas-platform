@@ -1,43 +1,103 @@
 feature: usage-metrics
 title: Usage metrics are defined in one catalog and every API call is counted before the client gets its answer
+critical: true
+code:
+  - apps/usage/internal/core/catalog*.go
+  - apps/usage/internal/core/metrics*.json
+  - apps/usage/internal/migrations/0003_usage_event_app.sql
+  - .github/contract-check/usage-event.sh
+  - apps/gateway/usage/**
+c4: [apiGateway, usageWriteApi, usageWriter]
 links:
-  issues: [HAMSP-9]
+  issues: [HAMSP-9, HAMSP-132, HAMSP-133, HAMSP-134, HAMSP-139]
 requirements: [FR-05, FR-06, FR-07, QS-06, QS-07, QS-10, QS-17, QS-19, QS-20]
 
 acceptance:
   AC-1:
     text: UsageWriteAPI rejects an event whose metric is not in the metric catalog with 400 and writes nothing to Kafka.
     level: integration
+    planned: apps/usage/internal/writeapi/writeapi_test.go:TestMetricOutsideCatalogIs400AndNotProduced
   AC-2:
     text: CI fails when a catalog entry lacks name, unit, kind (sum, gauge or distinct), owner (platform or app) or aggregate dimensions, or when a platform metric name has a dot or an app metric name is not `<app>.<name>`.
     level: contract
+    planned: apps/usage/internal/core/catalog_test.go:TestCatalogRefusesBadEntries
   AC-3:
     text: CI accepts an in-place change to a merged usage event schema while the usage features are not `stable`, and rejects it once they are.
     level: contract
+    planned: tools/guardrailtest/contract_test.go:TestSchemaChangeFollowsStage
   AC-4:
     text: Every usage event the API Gateway sends carries the `app` of the route that served the request.
     level: integration
+    planned: apps/gateway/proxy/proxy_test.go:TestUsageEventCarriesRouteApp
   AC-5:
     text: The API Gateway answers the client only after UsageWriteAPI acknowledged that request's usage event with 202; it keeps no queue of unsent events.
     level: integration
+    planned: apps/gateway/proxy/proxy_test.go:TestResponseWaitsForUsageAck
   AC-6:
     text: While UsageWriteAPI is unreachable, the API Gateway answers 503 and the app receives no request.
     level: integration
+    planned: prototype/e2e/usage_test.go:TestGatewayRefusesWhileUsageWriteAPIDown
   AC-7:
     text: When the usage write fails after the app answered, the client still gets the app's response and the API Gateway counts the event as lost.
     level: integration
+    planned: apps/gateway/proxy/proxy_test.go:TestFailedUsageWriteStillAnswersAndCountsLost
   AC-8:
     text: A lost-events count above zero fires an Alertmanager alert.
     level: integration
+    planned: deploy/monitoring/rules/usage.rules.test.yaml:UsageEventsLost
   AC-9:
     text: A retried write of the same request's event keeps its `event_id`, so the usage store holds it once.
     level: integration
+    planned: apps/gateway/usage/usage_test.go:TestRetryKeepsEventID
   AC-10:
     text: Events from the API Gateway are not limited by UsageWriteAPI's per-tenant rate limit.
     level: integration
+    planned: apps/usage/internal/writeapi/writeapi_test.go:TestGatewayBurstIsNotRateLimited
   AC-11:
     text: The hourly aggregate gives `api_calls` per tenant, app and status class (2xx, 4xx, 5xx).
     level: integration
+    planned: apps/usage/internal/store/store_test.go:TestHourlyAggregateByAppAndStatusClass
   AC-12:
     text: After N requests through the API Gateway, the usage store holds N `api_calls` minus the events counted as lost, and never more than N.
-    level: k6
+    level: e2e
+    planned: prototype/e2e/usage_test.go:TestEveryAPICallIsCounted
+
+checklist:
+  T-01:
+    planned: >-
+      applies — two tenants through the API Gateway: the events and the new aggregate rows of
+      each carry only its own tenant, and the *_tenant views of tenant A show no row of B;
+      API Gateway → UsageWriteAPI → Kafka → Usage Writer → usage store
+  T-02:
+    planned: >-
+      applies — event.v1.json changes in place (metric a string from the catalog, an optional app); the
+      catalog gets metrics.schema.json; gateway, writeapi and writer pass the examples; a metric
+      outside the catalog gets 400, not 500; API Gateway → UsageWriteAPI → Usage Writer
+  T-04:
+    planned: does not apply — no new endpoint or action; who may send which metric is HAMSP-139
+  T-08:
+    planned: >-
+      applies — additive migrations on a database with data: a nullable app column and a
+      writer function that stores it, later a new continuous aggregate next to usage_hourly
+  T-11:
+    planned: does not apply — no new parser of untrusted input; the catalog is built into the binary
+  T-12:
+    planned: >-
+      applies (critical) — three canaries: the AC-1 test fails without the catalog check, the
+      AC-6 test fails without the breaker before proxying, the AC-5 test fails when the write
+      is asynchronous again
+
+comments: []
+
+quality_scenarios:
+  touched: [QS-06, QS-07, QS-10, QS-17, QS-19, QS-20]
+  tests:
+    QS-06:
+      planned: apps/usage/internal/store/store_test.go:TestWriteStoresEachEventOnce
+    QS-19:
+      planned: prototype/e2e/usage_test.go:TestEveryAPICallIsCounted
+    QS-20:
+      planned: prototype/e2e/usage_test.go:TestGatewayRefusesWhileUsageWriteAPIDown
+
+gates:
+  G-07: {status: pass, by: owner, date: 2026-12-15, note: "alpha plan approved in chat: catalog in apps/usage built into the binary, one squash PR per issue, AC-12 at e2e, no new code comments"}

@@ -22,6 +22,14 @@ The formats are the files below. This page holds only what they cannot say; when
 
 UsageWriteAPI trusts `tenant_id` in the event only because a `CiliumNetworkPolicy` lets nothing but the API Gateway's pods reach it, the same trust model as [`x-tenant-id`](../gateway-headers.md). A new sender needs its own way to prove its tenant (for agents: pod identity) before it is admitted.
 
+## Metric catalog
+
+`metric` must be a name from the catalog, [`apps/usage/internal/core/metrics.json`](../../../apps/usage/internal/core/metrics.json); UsageWriteAPI answers 400 for any other ([ADR-0016](../../adr/0016-metering.md)). Each entry names the metric, its unit, its kind (`sum`, `gauge` or `distinct`), its owner (`platform` or an app) and the attributes the aggregate keeps. [`metrics.schema.json`](../../../apps/usage/internal/core/metrics.schema.json) is its schema; `core.ParseCatalog` adds what a schema cannot say: a platform metric has no dot, an app metric is `<app>.<name>`, every name is listed once.
+
+A new metric is a catalog entry in a pull request, reviewed like a contract change; the schemas do not change. The catalog is built into UsageWriteAPI and Usage Writer, so the new metric is accepted once both are deployed, Usage Writer first. Metrics of business apps will reach the services at run time instead (HAMSP-137).
+
+`app` is set by a trusted party, never chosen by the sender: the API Gateway from the route that served the request, UsageWriteAPI from a direct sender's identity.
+
 ## Rules the schemas cannot express
 
 UsageWriteAPI checks these in `core.Validate`; every sender must keep them:
@@ -72,7 +80,8 @@ Each schema carries `examples`. CI checks them against the schema; the services'
   1. Expand: add `schemas/<name>.vN+1.json` with examples, and `vN+1` to every consumer's `consumes`. The consumers' code reads both.
   2. Switch: the producer writes `vN+1` and declares it; set `stopped.vN` to the merge date.
   3. Contract: drop `vN` from the consumers, no earlier than `stopped.vN` + `retention_days`.
-* A merged `schemas/*.vN.json` is never edited. `openapi.yaml` may grow, but `oasdiff breaking` must pass.
+* **While `usage-ingest` is below `stable`**, a schema may change in place when every participant changes in the same pull request ([ADR-0010](../../adr/0010-usage-event-contracts.md), item 2). From `stable` on, a merged `schemas/*.vN.json` is never edited.
+* `openapi.yaml` may grow, but `oasdiff breaking` must pass.
 
 `.github/contract-check/usage-event.sh` enforces all of this in CI. Locally (needs `jv`, `oasdiff`, `jq`):
 

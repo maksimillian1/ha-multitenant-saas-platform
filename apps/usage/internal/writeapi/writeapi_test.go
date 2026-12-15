@@ -118,6 +118,32 @@ func TestInvalidBatchIsRejectedWhole(t *testing.T) {
 	}
 }
 
+// Verifies: usage-metrics AC-1, T-12
+func TestMetricOutsideCatalogIs400AndNotProduced(t *testing.T) {
+	for _, metric := range []string{"transfer_bytes_unknown", "kantor.documents_signed"} {
+		e := ev("a")
+		e["metric"] = metric
+		p := &fakeProducer{}
+		w := post(t, NewService(p, quiet), map[string]any{"events": []any{ev("a"), e}})
+		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), metric) {
+			t.Errorf("%s: status %d, body %s; want 400 naming the metric", metric, w.Code, w.Body)
+		}
+		if p.calls != 0 {
+			t.Errorf("%s: producer called", metric)
+		}
+	}
+
+	e := ev("a")
+	e["app"] = "kantor"
+	p := &fakeProducer{}
+	if w := post(t, NewService(p, quiet), map[string]any{"events": []any{e}}); w.Code != http.StatusAccepted {
+		t.Fatalf("catalog metric with app: status %d: %s", w.Code, w.Body)
+	}
+	if len(p.got) != 1 || p.got[0].App != "kantor" {
+		t.Fatalf("producer got %+v, want the event with app kantor", p.got)
+	}
+}
+
 func TestAcceptedEventsAreInKafka(t *testing.T) {
 	cluster, err := kfake.NewCluster(kfake.NumBrokers(3), kfake.SeedTopics(3, "usage-events"))
 	if err != nil {

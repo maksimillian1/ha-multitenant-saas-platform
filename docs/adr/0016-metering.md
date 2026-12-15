@@ -6,7 +6,7 @@ Date: 2026-12-13
 
 Accepted
 
-Decided in HAMSP-9, part of HAMSP-128. Amends [ADR-0001](0001-system-boundaries.md), item 4 (usage from the API Gateway is no longer decoupled from the HTTP path), [ADR-0004](0004-api-gateway-go-service.md) (no background retries of usage events) and [ADR-0010](0010-usage-event-contracts.md), item 2 (schemas change in place before `stable`). Keeps [ADR-0005](0005-kafka-on-strimzi.md) (UsageWriteAPI answers 2xx only after `acks=all`) and [ADR-0007](0007-usage-event-deduplication.md) (duplicates dropped by `event_id`). Feature: [`usage-metrics`](../features/usage-metrics.yaml).
+Decided in HAMSP-9, part of HAMSP-128. Amended 2026-12-15 in HAMSP-132: the catalog lives in `apps/usage`, next to the code that enforces it, and `metric` in `event.v1.json` is a plain string (section 2). Amends [ADR-0001](0001-system-boundaries.md), item 4 (usage from the API Gateway is no longer decoupled from the HTTP path), [ADR-0004](0004-api-gateway-go-service.md) (no background retries of usage events) and [ADR-0010](0010-usage-event-contracts.md), item 2 (schemas change in place before `stable`). Keeps [ADR-0005](0005-kafka-on-strimzi.md) (UsageWriteAPI answers 2xx only after `acks=all`) and [ADR-0007](0007-usage-event-deduplication.md) (duplicates dropped by `event_id`). Feature: [`usage-metrics`](../features/usage-metrics.yaml).
 
 ## Context
 
@@ -28,7 +28,7 @@ Every place that can lose or repeat an event errs toward the client: an event is
 
 ### 2. The metric catalog
 
-`docs/contracts/usage-event/metrics.json` lists every metric UsageWriteAPI accepts, and `metrics.schema.json` next to it is its JSON Schema. Each entry has:
+`apps/usage/internal/core/metrics.json` lists every metric UsageWriteAPI accepts, and `metrics.schema.json` next to it is its JSON Schema. The catalog is built into UsageWriteAPI and Usage Writer, so it exists once and cannot differ from the code that checks it; [the usage event contract](../contracts/usage-event/README.md) links to it. Each entry has:
 
 | Field | Meaning |
 |---|---|
@@ -40,7 +40,7 @@ Every place that can lose or repeat an event errs toward the client: an event is
 
 **Names.** Platform metrics have no dot: `api_calls`, `transfer_bytes`. App metrics are `<app>.<name>`, where `<app>` is the app's name from its registration (ADR-0013). Both match `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$`.
 
-**The schema.** In `event.v1.json`, `metric` becomes that pattern instead of an `enum`; the catalog, not the schema, says which names exist. UsageWriteAPI answers 400 for a metric not in the catalog and writes nothing to Kafka. CI checks every catalog entry against `metrics.schema.json` and the naming rule.
+**The schema.** In `event.v1.json`, `metric` becomes a plain string instead of an `enum`; the catalog, not the schema, says which names exist, and `metrics.schema.json` holds the naming rule. A pattern in `event.v1.json` would read as a breaking change to `oasdiff`, though every existing name matches it. UsageWriteAPI answers 400 for a metric not in the catalog and writes nothing to Kafka. CI checks every catalog entry against `metrics.schema.json` and the naming rule.
 
 How an app adds its own entries (a declaration in its chart) is decided in HAMSP-136. Until then the catalog holds platform metrics only.
 

@@ -7,6 +7,8 @@ on:
       - "deploy/gateway/api-gateway.yaml"
       - ".github/contract-check/**"
       - ".github/workflows/contracts.yml"
+      - "docs/features/usage-ingest.yaml"
+      - "tools/guardrailtest/contract_test.go"
   push:
     branches: [master]
     paths:
@@ -14,6 +16,8 @@ on:
       - "deploy/gateway/api-gateway.yaml"
       - ".github/contract-check/**"
       - ".github/workflows/contracts.yml"
+      - "docs/features/usage-ingest.yaml"
+      - "tools/guardrailtest/contract_test.go"
 
 jobs:
   usage-event:
@@ -41,3 +45,5 @@ jobs:
       - name: Check
         if: github.event_name != 'pull_request'
         run: .github/contract-check/usage-event.sh
+      - name: The stage rule refuses what it must
+        run: go -C tools/guardrailtest test -count=1 -run '^TestSchemaChangeFollowsStage$' .

@@ -32,6 +32,19 @@
           "quantity": 1
         }
       ]
+    },
+    {
+      "events": [
+        {
+          "event_id": "0192f6a8-7c20-7b3a-9c4d-2f1e8a6b5c3f",
+          "event_time": "2026-10-24T20:15:05Z",
+          "tenant_id": "396438053259838069",
+          "app": "kantor",
+          "metric": "api_calls",
+          "quantity": 1,
+          "attributes": {"method": "POST", "path": "/documents", "status": 201}
+        }
+      ]
     }
   ]
 }
