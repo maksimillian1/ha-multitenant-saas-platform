@@ -67,7 +67,7 @@ jobs:
         run: go -C tools/guardrailtest test -count=1 -run '^(TestTrivyImage)$' .
       - name: Build every image we ship
         run: |
-          for a in gateway admin exampleapp exampleweb tenants; do
+          for a in gateway admin exampleapp exampleweb tenants platform-operator; do
             docker buildx build --platform ${{ matrix.platform }} --load -t scan/$a apps/$a
           done
           for t in writeapi writer migrate; do

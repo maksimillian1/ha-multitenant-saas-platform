@@ -1,0 +1,46 @@
+name: platform-operator
+
+on:
+  pull_request:
+    paths:
+      - "apps/platform-operator/**"
+      - "deploy/platform-operator/**"
+      - "docs/contracts/platform-app/**"
+      - ".github/workflows/platform-operator.yml"
+  push:
+    branches: [master]
+    paths:
+      - "apps/platform-operator/**"
+      - "deploy/platform-operator/**"
+      - "docs/contracts/platform-app/**"
+      - ".github/workflows/platform-operator.yml"
+
+jobs:
+  test:
+    # The PlatformApp operator (ADR-0015). The CRD and the controller are
+    # tested against a real kube-apiserver and etcd from envtest.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        # An explicit bash shell adds -o pipefail, so `go test | tee` fails on test failures.
+        shell: bash
+        working-directory: apps/platform-operator
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/platform-operator/go.mod
+          cache-dependency-path: apps/platform-operator/go.sum
+      - run: go vet ./...
+      - name: The generated code and CRD match the API types
+        run: |
+          go generate ./hack/
+          git diff --exit-code -- . ../../deploy/platform-operator/crd
+      - name: Build for arm64 (C-06)
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o /dev/null .
+      - name: Install the envtest binaries
+        run: echo "KUBEBUILDER_ASSETS=$(go run sigs.k8s.io/controller-runtime/tools/setup-envtest@release-0.25 use -p path)" >> "$GITHUB_ENV"
+      # -count=1 disables the test cache; a skipped envtest test must not pass silently.
+      - run: go test -count=1 -v ./... 2>&1 | tee test.log
+      - name: Fail if envtest tests were skipped
+        run: "! grep -q -- '--- SKIP' test.log"
