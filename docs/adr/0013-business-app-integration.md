@@ -4,7 +4,7 @@ Date: 2026-11-25
 
 ## Status
 
-Proposed
+Proposed. Items 3, 4 and 9 are superseded by [ADR-0015](0015-platform-app-operator.md).
 
 Decided in HAMSP-96, part of HAMSP-95. Keeps [ADR-0002](0002-data-isolation-strategy.md) (RLS in the shared database), [ADR-0004](0004-api-gateway-go-service.md) and the [header contract](../contracts/gateway-headers.md) (the Gateway sets `x-tenant-id`), [ADR-0010](0010-usage-event-contracts.md) (usage events) and [ADR-0012](0012-tenant-provisioning-lifecycle.md) (Tenant Management owns the tenant lifecycle). The guide for app authors is [INTEGRATION.md](../INTEGRATION.md).
 
