@@ -1,0 +1,11 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: platform-operator-no-ingress
+  namespace: platform-operator
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: platform-operator
+  ingress:
+    - {}

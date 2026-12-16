@@ -1,0 +1,6 @@
+apiVersion: hamsp.io/v1alpha1
+kind: PlatformApp
+metadata:
+  name: app
+spec:
+  host: "CRM.example.com"

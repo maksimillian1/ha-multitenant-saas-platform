@@ -35,6 +35,10 @@ pre-commit:
       root: apps/tenants/
       glob: "*.go"
       run: golangci-lint run --config ../../.golangci.yml --allow-parallel-runners --new-from-rev HEAD ./...
+    - name: go-lint-platform-operator
+      root: apps/platform-operator/
+      glob: "*.go"
+      run: golangci-lint run --config ../../.golangci.yml --allow-parallel-runners --new-from-rev HEAD ./...
     # apps/usage also keeps its own depguard boundaries (apps/usage/.golangci.yml).
     - name: go-lint-usage
       root: apps/usage/
